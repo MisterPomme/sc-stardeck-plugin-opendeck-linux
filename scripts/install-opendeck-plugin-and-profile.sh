@@ -3,7 +3,7 @@
 # profiles, a default profile, and (optionally) a rebuilt OpenDeck with the patch applied.
 #
 # Usage:
-#   scripts/install-opendeck.sh [--device ID] [--deck mk2] [--no-patch] [--opendeck-src DIR] [--list]
+#   scripts/install-opendeck-plugin-and-profile.sh [--device ID] [--deck mk2] [--no-patch] [--opendeck-src DIR] [--list]
 #
 #   --device ID      OpenDeck id of the device (e.g. sd-A7FZA6151ICFT7). Inferred if only one.
 #   --deck NAME      deck whose profiles to install (mk2 by default).
@@ -67,12 +67,15 @@ mkdir -p "$DEST"
 cp -a "$REPO/$BUNDLE/." "$DEST/"
 
 echo "==> native binary"
-BIN="$REPO/sc-streamdeck"
-if [ ! -f "$BIN" ] && [ ! -f "$REPO/target/release/sc-streamdeck" ]; then
-	(cd "$REPO" && cargo build --release -p sc-streamdeck)
-	BIN="$REPO/target/release/sc-streamdeck"
-elif [ ! -f "$BIN" ]; then
-	BIN="$REPO/target/release/sc-streamdeck"
+# The release bundles the built binary inside the plugin bundle; fall back to a build.
+BIN="$REPO/$BUNDLE/sc-streamdeck"
+if [ ! -f "$BIN" ]; then
+	if [ -f "$REPO/target/release/sc-streamdeck" ]; then
+		BIN="$REPO/target/release/sc-streamdeck"
+	else
+		(cd "$REPO" && cargo build --release -p sc-streamdeck)
+		BIN="$REPO/target/release/sc-streamdeck"
+	fi
 fi
 pkill -x opendeck || true
 sleep 1
@@ -90,7 +93,7 @@ if [ "$PATCH" -eq 1 ]; then
 		echo "==> OpenDeck patch in $SRC"
 		git -C "$SRC" apply "$REPO/patches/opendeck.patch" ||
 			echo "(patch already applied?)"
-		(cd "$SRC/src-tauri" && cargo build --release)
+		(cd "$SRC/src-tauri" && cargo build --release --features custom-protocol)
 		sudo cp "$SRC/src-tauri/target/release/opendeck" /usr/bin/opendeck
 		sudo chmod 755 /usr/bin/opendeck
 	else

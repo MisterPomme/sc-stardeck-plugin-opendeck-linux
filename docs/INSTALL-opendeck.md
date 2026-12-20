@@ -1,13 +1,13 @@
 # Manual installation under OpenDeck (Linux)
 
 This is a fork of [cig-oss/sc-stardeck-plugin](https://github.com/cig-oss/sc-stardeck-plugin)
-adapted for OpenDeck on Linux. Everything `scripts/install-opendeck.sh` does, step by step, for
+adapted for OpenDeck on Linux. Everything `scripts/install-opendeck-plugin-and-profile.sh` does, step by step, for
 documentation or debugging.
 
 ## 0. The installer
 
 ```bash
-scripts/install-opendeck.sh [--device sd-XXXX] [--deck mk2] [--opendeck-src DIR] [--list]
+scripts/install-opendeck-plugin-and-profile.sh [--device sd-XXXX] [--deck mk2] [--opendeck-src DIR] [--list]
 ```
 
 `--list` prints the OpenDeck devices on this machine. With several devices and no `--device`, the
@@ -27,7 +27,9 @@ It must contain: `manifest.json`, `manifest.linux.json`, `imgs/`, `layouts/`, `p
 
 ## 2. The native binary
 
-OpenDeck runs `CodePathLin` from `manifest.linux.json` (`sc-streamdeck`). Build and place it:
+OpenDeck runs `CodePathLin` from `manifest.linux.json` (`sc-streamdeck`). The release bundles the
+built binary inside the plugin bundle, so installing the bundle is enough; build and place it by
+hand only when developing:
 
 ```bash
 cargo build --release -p sc-streamdeck

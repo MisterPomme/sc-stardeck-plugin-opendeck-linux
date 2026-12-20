@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
-# Installs the patched OpenDeck (switchProfile gate + single-entry autostart) as a
-# self-contained binary: no project directory needed at runtime. Autostart is left
-# to the OpenDeck settings menu ("start at login").
+# Installs the patched OpenDeck: fetches the sources if needed, applies the patch,
+# builds, installs to /usr/bin and adds a KDE menu entry. Autostart is left to the
+# OpenDeck settings menu ("start at login").
 set -euo pipefail
 
-SRC=/home/olivier/Projets/OpenDeck-2.14.3
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SRC="${TMPDIR:-/tmp}/OpenDeck-2.14.3"
 BIN="$SRC/src-tauri/target/release/opendeck"
+
+if [ ! -d "$SRC" ]; then
+	git clone --depth 1 --branch v2.14.3 https://github.com/nekename/OpenDeck "$SRC"
+	(cd "$SRC" && git apply "$HERE/patches/opendeck.patch")
+fi
 
 if [ ! -f "$BIN" ]; then
 	(cd "$SRC" && npm install && npm run build && cd src-tauri && cargo build --release --features custom-protocol)
@@ -13,9 +19,6 @@ fi
 
 sudo cp "$BIN" /usr/bin/opendeck
 sudo chmod 755 /usr/bin/opendeck
-
-# Drop the old wrapper if present: the binary embeds its frontend now.
-rm -f "$HOME/.local/bin/opendeck-patched"
 
 # Keep the icon outside the project so the menu entry survives a project deletion.
 mkdir -p "$HOME/.local/share/icons"

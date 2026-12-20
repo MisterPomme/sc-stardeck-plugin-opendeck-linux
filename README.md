@@ -62,15 +62,28 @@ OpenDeck profile, named `StarDeck_<deck>_<page>`. The plugin follows what your c
 - on foot / EVA → On Foot;
 - mining / salvage / scanning → Mining / Salvage / Scanning.
 
-Page tabs and folder keys use OpenDeck's starter-pack `switchprofile` action, because OpenDeck only
-honours `switchProfile` from a few plugins; see the patch below.
+Page tabs and folder keys are `page-nav` keys that name the OpenDeck profile they switch to
+(`nav_profile`); the press sends `switchProfile`, and the tab lights while its profile shows.
+OpenDeck only honours `switchProfile` from a few plugins; see the patch below.
+
+## The release
+
+`StarDeck-opendeck-0.9.0.zip` contains, unzipped:
+
+- `com.cloudimperiumgames.stardeck.sdPlugin/` — the plugin to install in OpenDeck, native binary
+  included (the final state, no build needed);
+- `opendeck-profiles/` — the profiles to import;
+- `patches/opendeck.patch` — the OpenDeck patch;
+- `scripts/install-opendeck-plugin-and-profile.sh` — installs plugin and profiles;
+- `scripts/install-opendeck-patched.sh` — fetches the OpenDeck sources into a tmp directory,
+  applies the patch, builds and installs the patched OpenDeck.
 
 ## Install
 
 Everything at once:
 
 ```bash
-scripts/install-opendeck.sh [--device sd-XXXX] [--deck mk2] [--opendeck-src DIR]
+scripts/install-opendeck-plugin-and-profile.sh [--device sd-XXXX] [--deck mk2] [--opendeck-src DIR]
 ```
 
 Or by hand, see `docs/INSTALL-opendeck.md`. In short: copy the bundle and the native binary into
