@@ -200,7 +200,8 @@ const KEY_TYPES: &[KeyType] = &[
         name: "Profile Navigation",
         tooltip: "Move between the pages of a StarDeck profile: a tab, home, next, previous or a page key.",
         controller: Controller::Keypad,
-        states: SINGLE_SLOT,
+        // Two slots so a tab can show an active and a greyed (inactive) icon.
+        states: &["Idle", "Active"],
         multi_action: false,
         show_title: false,
         encoder: None,

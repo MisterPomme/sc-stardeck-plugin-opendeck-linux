@@ -8,7 +8,7 @@ use std::time::{Duration, SystemTime};
 use futures_util::{SinkExt, StreamExt};
 use sc_telemetry_client::FrameReceiver;
 use sc_telemetry_proto::v1::TriggerableAction;
-use sd_protocol::outbound::SwitchToProfilePayload;
+use sd_protocol::outbound::{SetStatePayload, SwitchToProfilePayload};
 use sd_protocol::{
     event_name, AssistantReply, DeckSink, DeckStream, DeviceInfo, Inbound, Outbound, PluginArgs,
     Settings,
@@ -478,8 +478,9 @@ impl Plugin {
             self.deck.logger().debug(|| format!("open_deck switch -> {id}"));
             self.deck.send(Outbound::SwitchProfile {
                 device: switch.device.clone(),
-                profile: id,
+                profile: id.clone(),
             });
+            self.mark_nav_states(&switch.device, &id);
         } else {
             self.deck.send(Outbound::SwitchToProfile {
                 context: self.args.plugin_uuid.clone(),
@@ -489,6 +490,25 @@ impl Plugin {
                     page: Some(u32::from(switch.page)),
                 },
             });
+        }
+    }
+
+    /// Grey the page tabs whose profile is not the one now shown, and light the active one.
+    fn mark_nav_states(&self, device: &str, profile: &str) {
+        for (context, key) in &self.keys {
+            if key.kind != ActionKind::PageNav || key.device != device {
+                continue;
+            }
+            let Some(target) = key
+                .settings
+                .get(crate::keys::page_nav::keys::PROFILE)
+                .and_then(|v| v.as_str())
+            else {
+                continue;
+            };
+            let state = u32::from(target == profile);
+            self.deck
+                .send(Outbound::SetState { context: context.clone(), payload: SetStatePayload { state } });
         }
     }
 

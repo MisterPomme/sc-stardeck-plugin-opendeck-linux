@@ -284,10 +284,10 @@ fn nav_key(profile: &str, label: &str, also: Option<&str>, at: (u32, u32), colum
         + usize::try_from(at.0).expect("col fits");
     let context = format!("Keypad.{slot}.0");
     instance(
-        &switcher_action_json(label).expect("the switcher action builds"),
+        &action_json("page-nav").expect("page-nav builds"),
         &context,
         Value::Object(settings),
-        "switchprofile",
+        "page-nav",
     )
 }
 
