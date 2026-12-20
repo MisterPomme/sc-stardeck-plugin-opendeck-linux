@@ -1874,28 +1874,20 @@
   </details>
 </section>
 
-<!-- Profile Navigation — moves the deck between the pages of a StarDeck profile ------------------- -->
+<!-- Profile Switch — sends the deck to a named StarDeck profile ------------------- -->
 <section data-action="com.cloudimperiumgames.stardeck.page-nav" hidden>
   <div class="row">
-    <label for="nav-kind">Key</label>
-    <div class="control"><select id="nav-kind" data-setting="nav_kind"><option value="">Page tab</option><option value="home">Home (first page)</option><option value="prev">Previous page</option><option value="next">Next page</option><option value="cycle">Page key (press for next, hold for home)</option><option value="current">Current page (press for home)</option></select></div>
+    <label for="nav-profile">Profile</label>
+    <div class="control"><select id="nav-profile" data-setting="nav_profile"></select></div>
   </div>
-  <div class="row" data-show-when="nav_kind=">
-    <label for="nav-page">Opens page</label>
-    <div class="control"><input type="number" id="nav-page" data-setting="nav_page" min="1" max="64" step="1" placeholder="1"></div>
-  </div>
-  <div class="row" data-show-when="nav_kind=">
-    <label for="nav-also">Also lit on</label>
-    <div class="control"><input type="text" id="nav-also" data-setting="nav_also" placeholder="Pages, such as 5,6,7"></div>
-  </div>
-  <p class="hint" data-show-when="nav_kind=">The tab lights while its page is showing.</p>
+  <p class="hint">The tab lights while its profile is showing.</p>
   <div class="row" data-show-when="nav_kind=">
     <label for="nav-arrow">Arrow</label>
     <div class="control"><span class="checkbox"><input type="checkbox" id="nav-arrow" data-setting="nav_arrow"><span>Show a right arrow</span></span></div>
   </div>
   <div class="row">
     <label for="nav-label">Label</label>
-    <div class="control"><input type="text" id="nav-label" data-setting="nav_label" maxlength="10" placeholder="The page's name"></div>
+    <div class="control"><input type="text" id="nav-label" data-setting="nav_label" maxlength="10" placeholder="The profile's name"></div>
   </div>
   <div class="row">
     <label for="nav-label-size">Label size</label>

@@ -29,6 +29,35 @@ pub fn open_deck_profile(profile: &str, page: u8) -> Option<String> {
     Some(format!("StarDeck_{}_{}", deck.id, name.replace(' ', "")))
 }
 
+/// The OpenDeck profile ids that exist on disk, for pickers that list what is installed.
+#[must_use]
+pub fn open_deck_profile_ids() -> Vec<String> {
+    let Some(home) = std::env::var_os("HOME") else {
+        return Vec::new();
+    };
+    let dir = std::path::Path::new(&home).join(".config/opendeck/profiles");
+    let mut ids = Vec::new();
+    let Ok(devices) = std::fs::read_dir(&dir) else {
+        return ids;
+    };
+    for device in devices.flatten() {
+        let Ok(files) = std::fs::read_dir(device.path()) else {
+            continue;
+        };
+        for file in files.flatten() {
+            let path = file.path();
+            if path.extension().and_then(|ext| ext.to_str()) == Some("json") {
+                if let Some(stem) = path.file_stem().and_then(|stem| stem.to_str()) {
+                    ids.push(stem.to_owned());
+                }
+            }
+        }
+    }
+    ids.sort();
+    ids.dedup();
+    ids
+}
+
 /// Every plugin placement in a generated profile carries its page here, zero-based.
 pub const SD_PAGE: &str = "sd_page";
 

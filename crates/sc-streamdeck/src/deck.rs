@@ -164,8 +164,6 @@ pub struct Plugin {
     demo: Option<Demo>,
     demo_contract: sc_telemetry_client::ContractLatch,
     charging: HashMap<String, (tokio::time::Instant, String)>,
-    // Page keys that act on release, by when they went down.
-    paging: HashMap<String, tokio::time::Instant>,
     // Dials that went down, by when, to tell a push from a hold.
     dial_downs: HashMap<String, tokio::time::Instant>,
     process: GameProcess,
@@ -232,7 +230,6 @@ impl Plugin {
             demo: None,
             demo_contract: sc_telemetry_client::ContractLatch::default(),
             charging: HashMap::new(),
-            paging: HashMap::new(),
             dial_downs: HashMap::new(),
             process: GameProcess::default(),
             launching_until: None,
@@ -925,14 +922,6 @@ impl Plugin {
     }
 
     fn on_key_up(&mut self, context: &str) {
-        if let Some(since) = self.paging.remove(context) {
-            let held = tokio::time::Instant::now()
-                .saturating_duration_since(since)
-                .as_millis()
-                >= crate::keys::page_nav::HOLD_FOR_HOME_MS;
-            self.on_page_key(context, held);
-            return;
-        }
         if let Some(since) = self.dial_downs.remove(context) {
             self.on_nav_key_up(context, since);
             return;
@@ -975,7 +964,6 @@ impl Plugin {
     fn on_will_disappear(&mut self, context: &str) {
         self.triggers.forget(context);
         self.charging.remove(context);
-        self.paging.remove(context);
         self.dial_downs.remove(context);
         self.inspectors.remove(context);
         self.tick.encoders_mut().forget(context);
@@ -1084,6 +1072,7 @@ impl Plugin {
                 "switchable_devices": self.profiles.switchable(),
             },
             "installed_decks": self.profiles.installed(),
+            "open_deck_profiles": crate::profiles::open_deck_profile_ids(),
             "passphrase_source": self.passphrase_source(),
         })
     }
@@ -1368,14 +1357,7 @@ impl Plugin {
                 self.dial_downs
                     .insert(context.to_owned(), tokio::time::Instant::now());
             }
-            ActionKind::PageNav => {
-                if crate::keys::page_nav::NavKind::from_settings(settings).waits_for_release() {
-                    self.paging
-                        .insert(context.to_owned(), tokio::time::Instant::now());
-                } else {
-                    self.on_page_key(context, false);
-                }
-            }
+            ActionKind::PageNav => self.on_page_key(context),
             ActionKind::MasterMode => {
                 let press = crate::keys::master_mode::MasterStyle::from_settings(settings).press;
                 let current = {
@@ -1436,38 +1418,26 @@ impl Plugin {
         }
     }
 
-    fn on_page_key(&mut self, context: &str, held: bool) {
+    fn on_page_key(&mut self, context: &str) {
         let Some(key) = self.keys.get(context) else {
             return;
         };
         self.deck
             .logger()
-            .debug(|| format!("page key {context} pressed (held {held})"));
-        let target = crate::keys::page_nav::NavKind::from_settings(&key.settings)
-            .target(&key.settings, held);
-        if let crate::profiles::NavTarget::Profile(id) = target {
-            // A folder or back key names its OpenDeck profile directly; no page maths.
-            if self.open_deck {
-                self.deck.send(Outbound::SwitchProfile {
-                    device: key.device.clone(),
-                    profile: id,
-                });
-            }
-            return;
-        }
-        let device = key.device.clone(); // clone: `navigate` borrows the supervisor mutably
-        match self
-            .profiles
-            .navigate(&device, target, tokio::time::Instant::now())
-        {
-            Some(switch) => {
-                self.send_switch(&switch);
-                self.tick.set_pages(self.profiles.page_views());
-            }
-            None => self
-                .deck
+            .debug(|| format!("profile key {context} pressed"));
+        let Some(id) = crate::keys::page_nav::profile(&key.settings) else {
+            self.deck
                 .logger()
-                .debug(|| format!("page key {context}: deck {device} has no StarDeck pages")),
+                .debug(|| format!("profile key {context} has no nav_profile"));
+            return;
+        };
+        // Every tab, folder and back key names the OpenDeck profile it switches to.
+        if self.open_deck {
+            self.deck.send(Outbound::SwitchProfile {
+                device: key.device.clone(),
+                profile: id.clone(),
+            });
+            self.mark_nav_states(&key.device, &id);
         }
     }
 

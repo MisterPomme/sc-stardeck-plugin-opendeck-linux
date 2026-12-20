@@ -223,6 +223,10 @@ function onPluginMessage(payload) {
     // The plugin owns this key; keeping it here stops a later save from dropping it.
     globalSettings.installed_decks = payload.installed_decks;
   }
+  if (Array.isArray(payload.open_deck_profiles)) {
+    openDeckProfiles = payload.open_deck_profiles;
+    fillNavProfileSelect();
+  }
   liveActions =
     payload.source === 'live' && Array.isArray(payload.actions) ? payload.actions : null;
   actionDrift = payload.drift || null;
@@ -1382,6 +1386,20 @@ const PROFILE_FOR_PAGE = {
   Salvage: 'StarDeck_mk2_Salvage',
   Scanning: 'StarDeck_mk2_Scanning',
 };
+
+// The Profile select lists the OpenDeck profiles the plugin knows; a stored name of the
+// player's own is added as "(custom)" so the select cannot silently blank it.
+let openDeckProfiles = null;
+function fillNavProfileSelect() {
+  const select = document.getElementById('nav-profile');
+  if (!select) return;
+  const value = settings && settings.nav_profile ? settings.nav_profile : '';
+  const list = openDeckProfiles || [];
+  select.textContent = '';
+  for (const id of list) select.appendChild(option(id, id));
+  if (value && !list.includes(value)) select.appendChild(option(value, value + ' (custom)'));
+  select.value = value;
+}
 
 function fillPageSelect(select, value) {
   select.textContent = '';

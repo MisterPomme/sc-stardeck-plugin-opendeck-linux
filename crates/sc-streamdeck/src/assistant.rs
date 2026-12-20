@@ -79,7 +79,7 @@ fn deck_ids() -> Vec<&'static str> {
 fn list_pages_method() -> Value {
     json!({
         "name": LIST_PAGES,
-        "description": "Lists the pages of StarDeck's profile for one Stream Deck model, to set a page tab's nav_page. Use the model of the deck the key is on.",
+        "description": "Lists the pages of StarDeck's profile for one Stream Deck model, to set a page tab's nav_profile. Use the model of the deck the key is on.",
         "inputSchema": {
             "type": "object",
             "properties": {

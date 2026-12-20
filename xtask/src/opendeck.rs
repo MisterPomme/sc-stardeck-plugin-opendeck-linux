@@ -271,10 +271,10 @@ fn key_action(
 }
 
 /// A key that switches to a named OpenDeck profile, used for page tabs, folder keys and back.
-/// OpenDeck only accepts `switchProfile` from a few plugins, so this uses the starter pack's.
+/// The runtime reads the target from `nav_profile`.
 fn nav_key(profile: &str, label: &str, also: Option<&str>, at: (u32, u32), columns: u32) -> Value {
     let mut settings = Map::new();
-    settings.insert("profile".to_owned(), json!(profile));
+    settings.insert("nav_profile".to_owned(), json!(profile));
     settings.insert("nav_label".to_owned(), json!(label));
     if let Some(also) = also {
         settings.insert("nav_also".to_owned(), json!(also));

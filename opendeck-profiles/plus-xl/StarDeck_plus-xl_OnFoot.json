@@ -9,7 +9,7 @@
         "disable_automatic_states": true,
         "encoder": null,
         "icon": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/actions/page-nav@2x.png",
-        "name": "Profile Navigation",
+        "name": "Profile Switch",
         "plugin": "com.cloudimperiumgames.stardeck.sdPlugin",
         "property_inspector": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/propertyinspector/pi.html",
         "states": [
@@ -51,7 +51,7 @@
           }
         ],
         "supported_in_multi_actions": false,
-        "tooltip": "Move between the pages of a StarDeck profile: a tab, home, next, previous or a page key.",
+        "tooltip": "Switch the deck to a named StarDeck profile: page tabs, folder keys and back keys.",
         "uuid": "com.cloudimperiumgames.stardeck.page-nav",
         "visible_in_action_list": true
       },
@@ -60,7 +60,7 @@
       "current_state": 0,
       "settings": {
         "nav_label": "PILOT",
-        "profile": "StarDeck_plus-xl_Flight"
+        "nav_profile": "StarDeck_plus-xl_Flight"
       },
       "states": [
         {
@@ -663,7 +663,7 @@
         "disable_automatic_states": true,
         "encoder": null,
         "icon": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/actions/page-nav@2x.png",
-        "name": "Profile Navigation",
+        "name": "Profile Switch",
         "plugin": "com.cloudimperiumgames.stardeck.sdPlugin",
         "property_inspector": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/propertyinspector/pi.html",
         "states": [
@@ -705,7 +705,7 @@
           }
         ],
         "supported_in_multi_actions": false,
-        "tooltip": "Move between the pages of a StarDeck profile: a tab, home, next, previous or a page key.",
+        "tooltip": "Switch the deck to a named StarDeck profile: page tabs, folder keys and back keys.",
         "uuid": "com.cloudimperiumgames.stardeck.page-nav",
         "visible_in_action_list": true
       },
@@ -714,7 +714,7 @@
       "current_state": 0,
       "settings": {
         "nav_label": "SHIP",
-        "profile": "StarDeck_plus-xl_Ship"
+        "nav_profile": "StarDeck_plus-xl_Ship"
       },
       "states": [
         {
@@ -1104,7 +1104,7 @@
         "disable_automatic_states": true,
         "encoder": null,
         "icon": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/actions/page-nav@2x.png",
-        "name": "Profile Navigation",
+        "name": "Profile Switch",
         "plugin": "com.cloudimperiumgames.stardeck.sdPlugin",
         "property_inspector": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/propertyinspector/pi.html",
         "states": [
@@ -1146,7 +1146,7 @@
           }
         ],
         "supported_in_multi_actions": false,
-        "tooltip": "Move between the pages of a StarDeck profile: a tab, home, next, previous or a page key.",
+        "tooltip": "Switch the deck to a named StarDeck profile: page tabs, folder keys and back keys.",
         "uuid": "com.cloudimperiumgames.stardeck.page-nav",
         "visible_in_action_list": true
       },
@@ -1155,7 +1155,7 @@
       "current_state": 0,
       "settings": {
         "nav_label": "SELF",
-        "profile": "StarDeck_plus-xl_OnFoot"
+        "nav_profile": "StarDeck_plus-xl_OnFoot"
       },
       "states": [
         {
@@ -1536,7 +1536,7 @@
         "disable_automatic_states": true,
         "encoder": null,
         "icon": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/actions/page-nav@2x.png",
-        "name": "Profile Navigation",
+        "name": "Profile Switch",
         "plugin": "com.cloudimperiumgames.stardeck.sdPlugin",
         "property_inspector": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/propertyinspector/pi.html",
         "states": [
@@ -1578,7 +1578,7 @@
           }
         ],
         "supported_in_multi_actions": false,
-        "tooltip": "Move between the pages of a StarDeck profile: a tab, home, next, previous or a page key.",
+        "tooltip": "Switch the deck to a named StarDeck profile: page tabs, folder keys and back keys.",
         "uuid": "com.cloudimperiumgames.stardeck.page-nav",
         "visible_in_action_list": true
       },
@@ -1587,7 +1587,7 @@
       "current_state": 0,
       "settings": {
         "nav_label": "SOCIAL",
-        "profile": "StarDeck_plus-xl_Social"
+        "nav_profile": "StarDeck_plus-xl_Social"
       },
       "states": [
         {

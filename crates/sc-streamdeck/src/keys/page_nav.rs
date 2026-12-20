@@ -16,84 +16,18 @@ use crate::style::{self, Face, FaceKind, Rgb, Role, Shade, Theme};
 use crate::tick::RenderContext;
 
 pub mod keys {
-    pub const KIND: &str = "nav_kind";
-    pub const PAGE: &str = "nav_page";
-    pub const ALSO: &str = "nav_also";
     pub const LABEL: &str = "nav_label";
     pub const ICON: &str = "nav_icon";
     pub const IMAGE: &str = "nav_image";
     pub const COLOR: &str = "nav_color";
     pub const ARROW: &str = "nav_arrow";
-    /// An explicit OpenDeck profile id; folder keys and the back key carry it on Linux.
+    /// The OpenDeck profile id this key switches to.
     pub const PROFILE: &str = "nav_profile";
 }
 
-/// A press held at least this long on a cycling key goes home instead of forward.
-pub const HOLD_FOR_HOME_MS: u128 = 500;
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub enum NavKind {
-    /// Opens one page; zero-based.
-    #[default]
-    Tab,
-    Home,
-    Previous,
-    Next,
-    /// Press for the next page, hold for the first.
-    Cycle,
-    /// Shows the page the deck is on; press for the first.
-    Current,
-}
-
-impl NavKind {
-    #[must_use]
-    pub fn from_settings(settings: &Json) -> Self {
-        match style::text(settings, keys::KIND) {
-            Some("home") => NavKind::Home,
-            Some("prev") => NavKind::Previous,
-            Some("next") => NavKind::Next,
-            Some("cycle") => NavKind::Cycle,
-            Some("current") => NavKind::Current,
-            _ => NavKind::Tab,
-        }
-    }
-
-    /// Whether the key decides on release, once it knows how long it was held.
-    #[must_use]
-    pub fn waits_for_release(self) -> bool {
-        self == NavKind::Cycle
-    }
-
-    /// Where a press sends the deck; `held` only matters to a cycling key.
-    #[must_use]
-    pub fn target(self, settings: &Json, held: bool) -> NavTarget {
-        if let Some(profile) = style::text(settings, keys::PROFILE) {
-            return NavTarget::Profile(profile.to_owned());
-        }
-        match self {
-            NavKind::Tab => NavTarget::Page(page_of(settings)),
-            NavKind::Home | NavKind::Current => NavTarget::Home,
-            NavKind::Previous => NavTarget::Previous,
-            NavKind::Next => NavTarget::Next,
-            NavKind::Cycle if held => NavTarget::Home,
-            NavKind::Cycle => NavTarget::Next,
-        }
-    }
-}
-
-/// The tab's page, zero-based; the setting counts from one.
-fn page_of(settings: &Json) -> u8 {
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // clamped first
-    style::number(settings, keys::PAGE).map_or(0, |page| (page.clamp(1.0, 64.0) - 1.0) as u8)
-}
-
-// Whether the tab also stands for `page`, zero-based; the setting lists pages from one.
-fn also_lights(settings: &Json, page: u8) -> bool {
-    style::text(settings, keys::ALSO).is_some_and(|list| {
-        list.split(',')
-            .filter_map(|item| item.trim().parse::<u8>().ok())
-            .any(|listed| listed.checked_sub(1) == Some(page))
-    })
+/// The profile this key switches the deck to.
+pub fn profile(settings: &Json) -> Option<String> {
+    style::text(settings, keys::PROFILE).map(str::to_owned)
 }
 
 /// The section icons a page key can show, with the label each suggests.
@@ -203,30 +137,13 @@ fn icon_path(id: &str) -> Option<&'static str> {
         .map(|(_, path, _)| *path)
 }
 
-/// The text a key shows when no label is set.
-fn default_label(kind: NavKind, settings: &Json, view: Option<&PageView>) -> String {
-    let page_name = |page: u8| {
-        view.and_then(|view| view.names.get(usize::from(page)))
-            .map_or_else(|| format!("PAGE {}", page + 1), |name| name.to_uppercase())
-    };
-    let step = |back: bool, fallback: &str| {
-        view.filter(|view| !view.names.is_empty()).map_or_else(
-            || fallback.to_owned(),
-            |view| {
-                #[allow(clippy::cast_possible_truncation)] // a profile has few pages
-                let count = view.names.len() as u8;
-                let offset = if back { count - 1 } else { 1 };
-                page_name((view.current + offset) % count)
-            },
-        )
-    };
-    match kind {
-        NavKind::Tab => page_name(page_of(settings)),
-        NavKind::Home => "HOME".to_owned(),
-        NavKind::Previous => step(true, "PREV"),
-        NavKind::Next => step(false, "NEXT"),
-        NavKind::Cycle | NavKind::Current => page_name(view.map_or(0, |view| view.current)),
-    }
+/// The text a key shows when no label is set: the target profile's short name.
+fn default_label(settings: &Json) -> String {
+    profile(settings).map_or_else(String::new, |id| {
+        id.rsplit_once('_')
+            .map_or_else(|| id.clone(), |(_, tail)| tail.to_owned())
+            .to_uppercase()
+    })
 }
 
 #[must_use]
@@ -238,32 +155,30 @@ pub fn render(
     already_showing: impl FnOnce(&str) -> bool,
 ) -> Option<KeyUpdate> {
     let settings = &key.settings;
-    let kind = NavKind::from_settings(settings);
+    let target = profile(settings);
     let label = style::text(settings, keys::LABEL)
-        .map_or_else(|| default_label(kind, settings, view), str::to_owned);
+        .map_or_else(|| default_label(settings), str::to_owned);
     let icon = style::text(settings, keys::IMAGE)
         .map(|path| (path, true))
         .or_else(|| {
             style::text(settings, keys::ICON)
                 .and_then(icon_path)
                 .map(|path| (path, false))
-        })
-        .or_else(|| {
-            (kind == NavKind::Home).then(|| (icon_path("home").unwrap_or_default(), false))
         });
-    let active = kind == NavKind::Tab
-        && view.is_some_and(|view| {
-            view.current == page_of(settings) || also_lights(settings, view.current)
-        });
+    let active = target.as_deref().is_some_and(|id| {
+        view.and_then(|view| crate::profiles::open_deck_profile(view.profile, view.current))
+            .as_deref()
+            == Some(id)
+    });
     let accent = style::color(settings, keys::COLOR, Shade::Role(Role::Accent));
     let face = Face::from_settings(settings, ctx.dead, FaceKind::Drawn);
     let size = label::setting(settings);
     let arrow = style::flag(settings, keys::ARROW, false);
     let veil = ctx.veil();
+    let dim = view.is_none();
 
     let digest = format!(
-        "{COMPOSITED}nav\u{1f}{label}\u{1f}{icon:?}\u{1f}{active}\u{1f}{:?}\u{1f}{}\u{1f}{accent:?}{}{}",
-        view.map(|view| (view.current, view.names.len())),
+        "{COMPOSITED}nav\u{1f}{label}\u{1f}{icon:?}\u{1f}{active}\u{1f}{dim}\u{1f}{accent:?}{}{}{}",
         face.digest(),
         if size == TextSize::Auto {
             String::new()
@@ -277,11 +192,10 @@ pub fn render(
     }
 
     let picture = Picture {
-        kind,
         label: &label,
         active,
         accent,
-        view,
+        dim,
         has_icon: icon.is_some(),
         size,
         arrow,
@@ -295,11 +209,10 @@ pub fn render(
 }
 
 struct Picture<'a> {
-    kind: NavKind,
     label: &'a str,
     active: bool,
     accent: Rgb,
-    view: Option<&'a PageView>,
+    dim: bool,
     has_icon: bool,
     size: TextSize,
     arrow: bool,
@@ -323,7 +236,7 @@ fn draw(
     } else {
         (theme.get(Role::Value), None)
     };
-    let dim = picture.view.is_none();
+    let dim = picture.dim;
     let label_color = if dim { theme.get(Role::Absent) } else { ink };
 
     let mut base = Svg::new();
@@ -360,29 +273,6 @@ fn draw(
     if picture.active {
         pin(&mut svg, 18.0, 16.0, ink);
     }
-    if let Some(view) = picture.view {
-        if !matches!(picture.kind, NavKind::Current | NavKind::Cycle) {
-            let name = view
-                .names
-                .get(usize::from(view.current))
-                .map_or_else(String::new, |name| name.to_uppercase());
-            let fitted = fit(&name, Slot::new(80.0, 13.0, 9.0));
-            let width = crate::render::font::width(&fitted.text, fitted.size);
-            svg.raw(&format!(
-                r#"<circle cx="{}" cy="16" r="4" fill="none" stroke="{ink}" stroke-width="1.5"/>"#,
-                n(128.0 - width - 8.0)
-            ));
-            svg.text(
-                128.0,
-                21.0,
-                fitted.size,
-                ink,
-                Anchor::End,
-                &fitted.text,
-                None,
-            );
-        }
-    }
     let (label_x, label_y, fitted) = label_line(picture);
     svg.text(
         label_x,
@@ -393,7 +283,6 @@ fn draw(
         &fitted.text,
         None,
     );
-    dots(&mut svg, picture, label_color);
     chevron(
         &mut svg,
         direction(picture),
@@ -426,14 +315,9 @@ fn label_line(picture: &Picture<'_>) -> (f32, f32, Fitted) {
     (x, baseline, fit(picture.label, slot))
 }
 
-/// Which way the key's chevron points, 1 right and -1 left, if it draws one.
+/// Which way the key's chevron points, 1 right, if it draws one.
 fn direction(picture: &Picture<'_>) -> Option<f32> {
-    match picture.kind {
-        NavKind::Next | NavKind::Cycle => Some(1.0),
-        NavKind::Previous => Some(-1.0),
-        NavKind::Tab if picture.arrow => Some(1.0),
-        _ => None,
-    }
+    picture.arrow.then_some(1.0)
 }
 
 fn pin(svg: &mut Svg, x: f32, y: f32, color: Rgb) {
@@ -446,34 +330,6 @@ fn pin(svg: &mut Svg, x: f32, y: f32, color: Rgb) {
         n(y),
         theme.get(Role::Face).mix(color, 0.3)
     ));
-}
-
-/// The page dots along the bottom, the current page drawn long.
-fn dots(svg: &mut Svg, picture: &Picture<'_>, color: Rgb) {
-    let Some(view) = picture.view else {
-        return;
-    };
-    let count = view.names.len().min(10);
-    if count < 2 {
-        return;
-    }
-    #[allow(clippy::cast_precision_loss)] // ten at most
-    let width = 9.0 * (count - 1) as f32 + 10.0;
-    let mut x = 72.0 - width / 2.0;
-    let y = 127.0;
-    for page in 0..count {
-        if page == usize::from(view.current) {
-            svg.rect(x - 2.0, y - 2.5, 14.0, 5.0, 2.5, &color.to_string(), 1.0);
-            x += 19.0;
-        } else {
-            svg.raw(&format!(
-                r#"<circle cx="{}" cy="{}" r="2" fill="{color}" opacity="0.7"/>"#,
-                n(x),
-                n(y)
-            ));
-            x += 9.0;
-        }
-    }
 }
 
 /// A large chevron at the key's side, level with the icon, pointing where a press goes.

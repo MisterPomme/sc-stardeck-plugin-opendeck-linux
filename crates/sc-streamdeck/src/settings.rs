@@ -1158,9 +1158,7 @@ pub const ACTION_SETTINGS: &[ActionSettings] = &[
     ActionSettings {
         action: crate::keys::PAGE_NAV,
         keys: &[
-            nav!(nav_keys::KIND, r#""cycle""#),
-            nav!(nav_keys::PAGE, "3"),
-            nav!(nav_keys::ALSO, r#""5,6,7""#),
+            nav!(nav_keys::PROFILE, r#""StarDeck_mk2_Mining""#),
             nav!(nav_keys::LABEL, r#""MINING""#),
             nav!(nav_keys::ICON, r#""mining""#),
             nav!(nav_keys::IMAGE, r#""imgs/custom/mine.png""#),
@@ -1754,8 +1752,6 @@ fn boost_look_of(settings: &Value) -> BoostStyle {
 }
 
 type NavLook = (
-    crate::keys::page_nav::NavKind,
-    Option<f64>,
     Option<String>,
     Option<String>,
     Option<String>,
@@ -1768,9 +1764,7 @@ type NavLook = (
 fn nav_of(settings: &Value) -> NavLook {
     let text = |key| crate::style::text(settings, key).map(str::to_owned);
     (
-        crate::keys::page_nav::NavKind::from_settings(settings),
-        crate::style::number(settings, nav_keys::PAGE),
-        text(nav_keys::ALSO),
+        crate::keys::page_nav::profile(settings),
         text(nav_keys::LABEL),
         text(nav_keys::ICON),
         text(nav_keys::IMAGE),

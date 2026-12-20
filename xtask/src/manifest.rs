@@ -197,8 +197,8 @@ const KEY_TYPES: &[KeyType] = &[
     },
     KeyType {
         id: "page-nav",
-        name: "Profile Navigation",
-        tooltip: "Move between the pages of a StarDeck profile: a tab, home, next, previous or a page key.",
+        name: "Profile Switch",
+        tooltip: "Switch the deck to a named StarDeck profile: page tabs, folder keys and back keys.",
         controller: Controller::Keypad,
         // Two slots so a tab can show an active and a greyed (inactive) icon.
         states: &["Idle", "Active"],
