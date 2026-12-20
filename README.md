@@ -1,0 +1,112 @@
+# StarDeck — OpenDeck / Linux fork
+
+StarDeck is a Stream Deck plugin for Star Citizen, forked from
+[cig-oss/sc-stardeck-plugin](https://github.com/cig-oss/sc-stardeck-plugin) and adapted to run
+natively on **OpenDeck on Linux**. Its keys show live values from the running game — speed,
+altitude, fuel, shields, CrimeStat — and a key press sends an action back to the game. On decks with
+dials, the dials show flight instruments, ship, navigation and missions.
+
+This fork targets OpenDeck only: it builds a native Linux binary, converts the Elgato pages into
+OpenDeck profiles, and switches profiles with OpenDeck's `switchProfile` event. There is no Windows
+or Wine path here.
+
+StarDeck connects only to the game on your own PC. It uses no server and no account, and sends no
+data off your PC. It is one small native Rust process that drives every attached deck, each with its
+own profile.
+
+## Requirements
+
+- Linux with OpenDeck 2.x.
+- A Star Citizen build that includes the telemetry service.
+
+The telemetry service is off by default. To turn it on, add to `user.cfg` in your game folder:
+
+```
+server.game.telemetry.enabled = 1
+server.game.telemetry.trigger.actions.enabled = 1
+```
+
+The second line lets key presses send actions. StarDeck also needs the telemetry passphrase; by
+default it reads it from your game profile, or you can paste it under **Global Plugin Settings**.
+
+## What the keys do
+
+| Action | What it shows or does |
+|---|---|
+| Trigger Action | Sends one game action, such as landing gear or lights. |
+| State Toggle | Shows whether a ship system is on or off, and switches it. |
+| Gauge | Shows one telemetry value as a number, bar, ring, graph or tape. |
+| Annunciator | Shows one of the ship's warning lamps. |
+| Boost | Shows boost output while it spools and the reserve while it runs. |
+| Flight Instrument | Shows heading, speed, altitude, radar altitude, vertical speed or atmosphere. |
+| Master Mode, Operator Mode, Quantum Drive | Show the ship's modes and the quantum drive, and change them. |
+| Ship Status | Shows shields, hull, fuel or quantum fuel, with low and critical warnings. |
+| Pilot | Shows your CrimeStat and your name. |
+| Mission | Shows the tracked contract: objectives done and time left. |
+| Navigation | Shows where you are, from the planet down to the place. |
+| Profile Navigation | Switches to another OpenDeck profile (a page or a folder). |
+| Game | Shows the connection and the game state, or the frame rate. |
+
+Keys show the state of the game: **OFFLINE** (game not running or unreachable), **STALE** (no fresh
+data for 5s), and a red tint while your character is dead.
+
+## Profiles and automatic page switching
+
+OpenDeck ignores Elgato's pages, so this fork turns each deck page and each folder into its own
+OpenDeck profile, named `StarDeck_<deck>_<page>`. The plugin follows what your character is doing:
+
+- pilot seat → the deck's Flight page profile;
+- crew seat → Ship; gunner → WEP (or Ship where there is no WEP);
+- on foot / EVA → On Foot;
+- mining / salvage / scanning → Mining / Salvage / Scanning.
+
+Page tabs and folder keys use OpenDeck's starter-pack `switchprofile` action, because OpenDeck only
+honours `switchProfile` from a few plugins; see the patch below.
+
+## Install
+
+Everything at once:
+
+```bash
+scripts/install-opendeck.sh [--device sd-XXXX] [--deck mk2] [--opendeck-src DIR]
+```
+
+Or by hand, see `docs/INSTALL-opendeck.md`. In short: copy the bundle and the native binary into
+`~/.config/opendeck/plugins/com.cloudimperiumgames.stardeck.sdPlugin/`, copy the converted profiles
+into `~/.config/opendeck/profiles/<device>/`, pick a default profile, and (for automatic switching)
+apply `patches/opendeck.patch` to an OpenDeck build.
+
+Generate the profiles with:
+
+```bash
+cargo xtask open-deck                    # writes opendeck-profiles/<deck>/<id>.json
+```
+
+## The OpenDeck patch
+
+OpenDeck accepts `switchProfile` only from two bundled plugins. `patches/opendeck.patch` adds this
+plugin's uuid to that allow-list (and stops `build.rs` from panicking when `deno` is absent). Apply
+it to an OpenDeck source tree and rebuild to enable automatic page switching. Without it, manual
+page tabs still work.
+
+## Build from source
+
+- Rust 1.95 or later, `protoc` (`sudo apt install protobuf-compiler`), a C compiler and Clang/LLD
+  for the key art.
+- First build: `cargo xtask generate`, then the art steps (`placeholder-art`, `brand-art`,
+  `ann-art`, `asset-art`), then `cargo xtask generate` again.
+- Native Linux binary: `cargo build --release -p sc-streamdeck` (or `cargo xtask package --linux`).
+- Tests and `deckview` run without hardware: `cargo test --workspace`, `./deckview.sh`.
+
+## Debugging
+
+- **Log:** OpenDeck writes the plugin log to `~/.local/share/opendeck/logs/`. Start OpenDeck with
+  `SC_STREAMDECK_LOG=debug` for more.
+- **No hardware:** `./deckview.sh` shows a live deck in your browser.
+- **Record telemetry:** `cargo run -p sc-streamdeck --bin capture -- --out frames.bin --seconds 30`.
+
+## Privacy and license
+
+Telemetry stays on your PC; StarDeck sends nothing to any server. It is a fork of
+cig-oss/sc-stardeck-plugin and keeps its Star Citizen Developer licence; see [LICENSE](LICENSE),
+[NOTICE](NOTICE) and [TRADEMARKS.md](TRADEMARKS.md). Forks must use a different name.

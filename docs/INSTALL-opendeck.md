@@ -1,0 +1,81 @@
+# Manual installation under OpenDeck (Linux)
+
+Everything `scripts/install-opendeck.sh` does, step by step, for documentation or debugging.
+
+## 0. The installer
+
+```bash
+scripts/install-opendeck.sh [--device sd-XXXX] [--deck mk2] [--opendeck-src DIR] [--list]
+```
+
+`--list` prints the OpenDeck devices on this machine. With several devices and no `--device`, the
+installer lists them (id, profile count, selected profile) and asks which one to use.
+
+## 1. The plugin
+
+The bundle must live in `~/.config/opendeck/plugins/com.cloudimperiumgames.stardeck.sdPlugin/`:
+
+```bash
+mkdir -p ~/.config/opendeck/plugins/com.cloudimperiumgames.stardeck.sdPlugin
+cp -a com.cloudimperiumgames.stardeck.sdPlugin/. ~/.config/opendeck/plugins/com.cloudimperiumgames.stardeck.sdPlugin/
+```
+
+It must contain: `manifest.json`, `manifest.linux.json`, `imgs/`, `layouts/`, `propertyinspector/`,
+`assistant/`, and the native binary.
+
+## 2. The native binary
+
+OpenDeck runs `CodePathLin` from `manifest.linux.json` (`sc-streamdeck`). Build and place it:
+
+```bash
+cargo build --release -p sc-streamdeck
+cp target/release/sc-streamdeck ~/.config/opendeck/plugins/com.cloudimperiumgames.stardeck.sdPlugin/sc-streamdeck
+chmod 755 ~/.config/opendeck/plugins/com.cloudimperiumgames.stardeck.sdPlugin/sc-streamdeck
+```
+
+## 3. The profiles
+
+OpenDeck does not read Elgato `.streamDeckProfile` archives; each page/folder is a JSON profile in
+`~/.config/opendeck/profiles/<device>/`. Generate them, then copy your deck's:
+
+```bash
+cargo xtask open-deck                      # writes opendeck-profiles/<deck>/<id>.json
+mkdir -p ~/.config/opendeck/profiles/sd-XXXXXX
+cp opendeck-profiles/mk2/*.json ~/.config/opendeck/profiles/sd-XXXXXX/
+```
+
+`<device>` is the hardware id (an `sd-…` dir under `profiles/`). The default profile is chosen in
+`~/.config/opendeck/profiles/<device>.json`:
+
+```json
+{ "selected_profile": "StarDeck_mk2_Flight" }
+```
+
+The profiles carry no absolute paths: every image is a relative `plugins/<bundle>/…` path, so the
+same files work on any PC and any deck. The page/folder tabs use `imgs/key/status.png` as their
+image.
+
+## 4. The OpenDeck patch
+
+OpenDeck's inbound router only honours `switchProfile` (and `deviceBrightness`) from two bundled
+plugins; for any other plugin it drops the event. That is why, unpatched, automatic seat switching
+never changes the profile. The patch (`patches/opendeck.patch`) does two things: it adds this
+plugin's uuid to that allow-list, and it stops `build.rs` from panicking when `deno` is absent so a
+source tree builds without the bundled-plugin step. Apply it to an OpenDeck source tree and rebuild:
+
+```bash
+git -C /path/OpenDeck apply patches/opendeck.patch
+cd /path/OpenDeck/src-tauri && cargo build --release
+sudo cp target/release/opendeck /usr/bin/opendeck && sudo chmod 755 /usr/bin/opendeck
+```
+
+Without a rebuild, manual page tabs (the starterpack `switchprofile` action) still work; only
+automatic seat switching stays inactive.
+
+## 5. Restart
+
+```bash
+pkill -x opendeck; nohup /usr/bin/opendeck >/dev/null 2>&1 &
+```
+
+The plugin log is in `~/.local/share/opendeck/logs/` (set `SC_STREAMDECK_LOG=debug` to see switches).

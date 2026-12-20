@@ -1,0 +1,824 @@
+{
+  "infobars": [],
+  "keys": [
+    {
+      "action": {
+        "controllers": [
+          "Keypad"
+        ],
+        "disable_automatic_states": false,
+        "encoder": null,
+        "icon": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/actions/gauge@2x.png",
+        "name": "Gauge",
+        "plugin": "com.cloudimperiumgames.stardeck.sdPlugin",
+        "property_inspector": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/propertyinspector/pi.html",
+        "states": [
+          {
+            "alignment": "middle",
+            "background_colour": "#000000",
+            "colour": "#FFFFFF",
+            "family": "Liberation Sans",
+            "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/gauge-0.png",
+            "image_override": null,
+            "image_scale": 100,
+            "name": "Default",
+            "show": false,
+            "size": 16,
+            "stroke_colour": "#000000",
+            "stroke_size": 3,
+            "style": "Regular",
+            "text": "",
+            "text_override": null,
+            "underline": false
+          }
+        ],
+        "supported_in_multi_actions": false,
+        "tooltip": "Display a live telemetry value, such as altitude or fuel.",
+        "uuid": "com.cloudimperiumgames.stardeck.gauge",
+        "visible_in_action_list": true
+      },
+      "children": null,
+      "context": "Keypad.0.0",
+      "current_state": 0,
+      "settings": {
+        "accent_color": "#aa0000",
+        "bar_motion": "droop",
+        "bg_color": "#000000",
+        "bg_opacity": 90,
+        "droop_color": "#5d0000",
+        "droop_edge": "drip",
+        "field_id": "health",
+        "press_keys": "v",
+        "press_kind": "keys",
+        "progress_dir": "btt",
+        "progress_layout": "fill",
+        "range_max": "100",
+        "range_min": "0",
+        "sd_page": 2,
+        "sd_profile": "StarDeck Virtual",
+        "see_through": true,
+        "track_color": "#550000",
+        "value_size": "xl",
+        "visual": "progress"
+      },
+      "states": [
+        {
+          "alignment": "middle",
+          "background_colour": "#000000",
+          "colour": "#FFFFFF",
+          "family": "Liberation Sans",
+          "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/gauge-0.png",
+          "image_override": null,
+          "image_scale": 100,
+          "name": "Default",
+          "show": false,
+          "size": 16,
+          "stroke_colour": "#000000",
+          "stroke_size": 3,
+          "style": "Regular",
+          "text": "",
+          "text_override": null,
+          "underline": false
+        }
+      ]
+    },
+    {
+      "action": {
+        "controllers": [
+          "Keypad"
+        ],
+        "disable_automatic_states": false,
+        "encoder": null,
+        "icon": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/actions/gauge@2x.png",
+        "name": "Gauge",
+        "plugin": "com.cloudimperiumgames.stardeck.sdPlugin",
+        "property_inspector": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/propertyinspector/pi.html",
+        "states": [
+          {
+            "alignment": "middle",
+            "background_colour": "#000000",
+            "colour": "#FFFFFF",
+            "family": "Liberation Sans",
+            "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/gauge-0.png",
+            "image_override": null,
+            "image_scale": 100,
+            "name": "Default",
+            "show": false,
+            "size": 16,
+            "stroke_colour": "#000000",
+            "stroke_size": 3,
+            "style": "Regular",
+            "text": "",
+            "text_override": null,
+            "underline": false
+          }
+        ],
+        "supported_in_multi_actions": false,
+        "tooltip": "Display a live telemetry value, such as altitude or fuel.",
+        "uuid": "com.cloudimperiumgames.stardeck.gauge",
+        "visible_in_action_list": true
+      },
+      "children": null,
+      "context": "Keypad.1.0",
+      "current_state": 0,
+      "settings": {
+        "bg_opacity": 85,
+        "field_id": "oxygen",
+        "progress_style": "segments",
+        "sd_page": 2,
+        "sd_profile": "StarDeck Virtual",
+        "see_through": true,
+        "visual": "ring"
+      },
+      "states": [
+        {
+          "alignment": "middle",
+          "background_colour": "#000000",
+          "colour": "#FFFFFF",
+          "family": "Liberation Sans",
+          "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/gauge-0.png",
+          "image_override": null,
+          "image_scale": 100,
+          "name": "Default",
+          "show": false,
+          "size": 16,
+          "stroke_colour": "#000000",
+          "stroke_size": 3,
+          "style": "Regular",
+          "text": "",
+          "text_override": null,
+          "underline": false
+        }
+      ]
+    },
+    {
+      "action": {
+        "controllers": [
+          "Keypad"
+        ],
+        "disable_automatic_states": false,
+        "encoder": null,
+        "icon": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/actions/gauge@2x.png",
+        "name": "Gauge",
+        "plugin": "com.cloudimperiumgames.stardeck.sdPlugin",
+        "property_inspector": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/propertyinspector/pi.html",
+        "states": [
+          {
+            "alignment": "middle",
+            "background_colour": "#000000",
+            "colour": "#FFFFFF",
+            "family": "Liberation Sans",
+            "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/gauge-0.png",
+            "image_override": null,
+            "image_scale": 100,
+            "name": "Default",
+            "show": false,
+            "size": 16,
+            "stroke_colour": "#000000",
+            "stroke_size": 3,
+            "style": "Regular",
+            "text": "",
+            "text_override": null,
+            "underline": false
+          }
+        ],
+        "supported_in_multi_actions": false,
+        "tooltip": "Display a live telemetry value, such as altitude or fuel.",
+        "uuid": "com.cloudimperiumgames.stardeck.gauge",
+        "visible_in_action_list": true
+      },
+      "children": null,
+      "context": "Keypad.2.0",
+      "current_state": 0,
+      "settings": {
+        "bars_style": "segments",
+        "bg_opacity": 85,
+        "ekg_speed": "fast",
+        "field_id": "heart_rate",
+        "label_text": "HEART RATE",
+        "sd_page": 2,
+        "sd_profile": "StarDeck Virtual",
+        "see_through": true,
+        "visual": "ekg"
+      },
+      "states": [
+        {
+          "alignment": "middle",
+          "background_colour": "#000000",
+          "colour": "#FFFFFF",
+          "family": "Liberation Sans",
+          "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/gauge-0.png",
+          "image_override": null,
+          "image_scale": 100,
+          "name": "Default",
+          "show": false,
+          "size": 16,
+          "stroke_colour": "#000000",
+          "stroke_size": 3,
+          "style": "Regular",
+          "text": "",
+          "text_override": null,
+          "underline": false
+        }
+      ]
+    },
+    {
+      "action": {
+        "controllers": [
+          "Keypad"
+        ],
+        "disable_automatic_states": false,
+        "encoder": null,
+        "icon": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/actions/gauge@2x.png",
+        "name": "Gauge",
+        "plugin": "com.cloudimperiumgames.stardeck.sdPlugin",
+        "property_inspector": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/propertyinspector/pi.html",
+        "states": [
+          {
+            "alignment": "middle",
+            "background_colour": "#000000",
+            "colour": "#FFFFFF",
+            "family": "Liberation Sans",
+            "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/gauge-0.png",
+            "image_override": null,
+            "image_scale": 100,
+            "name": "Default",
+            "show": false,
+            "size": 16,
+            "stroke_colour": "#000000",
+            "stroke_size": 3,
+            "style": "Regular",
+            "text": "",
+            "text_override": null,
+            "underline": false
+          }
+        ],
+        "supported_in_multi_actions": false,
+        "tooltip": "Display a live telemetry value, such as altitude or fuel.",
+        "uuid": "com.cloudimperiumgames.stardeck.gauge",
+        "visible_in_action_list": true
+      },
+      "children": null,
+      "context": "Keypad.3.0",
+      "current_state": 0,
+      "settings": {
+        "field_id": "ambient_radiation",
+        "sd_page": 2,
+        "sd_profile": "StarDeck Virtual",
+        "see_through": true,
+        "visual": "led_arc"
+      },
+      "states": [
+        {
+          "alignment": "middle",
+          "background_colour": "#000000",
+          "colour": "#FFFFFF",
+          "family": "Liberation Sans",
+          "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/gauge-0.png",
+          "image_override": null,
+          "image_scale": 100,
+          "name": "Default",
+          "show": false,
+          "size": 16,
+          "stroke_colour": "#000000",
+          "stroke_size": 3,
+          "style": "Regular",
+          "text": "",
+          "text_override": null,
+          "underline": false
+        }
+      ]
+    },
+    {
+      "action": {
+        "controllers": [
+          "Keypad"
+        ],
+        "disable_automatic_states": false,
+        "encoder": null,
+        "icon": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/actions/gauge@2x.png",
+        "name": "Gauge",
+        "plugin": "com.cloudimperiumgames.stardeck.sdPlugin",
+        "property_inspector": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/propertyinspector/pi.html",
+        "states": [
+          {
+            "alignment": "middle",
+            "background_colour": "#000000",
+            "colour": "#FFFFFF",
+            "family": "Liberation Sans",
+            "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/gauge-0.png",
+            "image_override": null,
+            "image_scale": 100,
+            "name": "Default",
+            "show": false,
+            "size": 16,
+            "stroke_colour": "#000000",
+            "stroke_size": 3,
+            "style": "Regular",
+            "text": "",
+            "text_override": null,
+            "underline": false
+          }
+        ],
+        "supported_in_multi_actions": false,
+        "tooltip": "Display a live telemetry value, such as altitude or fuel.",
+        "uuid": "com.cloudimperiumgames.stardeck.gauge",
+        "visible_in_action_list": true
+      },
+      "children": null,
+      "context": "Keypad.4.0",
+      "current_state": 0,
+      "settings": {
+        "field_id": "gravity",
+        "range_max": "2",
+        "range_min": "0",
+        "sd_page": 2,
+        "sd_profile": "StarDeck Virtual",
+        "see_through": true,
+        "visual": "rings"
+      },
+      "states": [
+        {
+          "alignment": "middle",
+          "background_colour": "#000000",
+          "colour": "#FFFFFF",
+          "family": "Liberation Sans",
+          "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/gauge-0.png",
+          "image_override": null,
+          "image_scale": 100,
+          "name": "Default",
+          "show": false,
+          "size": 16,
+          "stroke_colour": "#000000",
+          "stroke_size": 3,
+          "style": "Regular",
+          "text": "",
+          "text_override": null,
+          "underline": false
+        }
+      ]
+    },
+    {
+      "action": {
+        "controllers": [
+          "Keypad"
+        ],
+        "disable_automatic_states": false,
+        "encoder": null,
+        "icon": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/actions/gauge@2x.png",
+        "name": "Gauge",
+        "plugin": "com.cloudimperiumgames.stardeck.sdPlugin",
+        "property_inspector": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/propertyinspector/pi.html",
+        "states": [
+          {
+            "alignment": "middle",
+            "background_colour": "#000000",
+            "colour": "#FFFFFF",
+            "family": "Liberation Sans",
+            "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/gauge-0.png",
+            "image_override": null,
+            "image_scale": 100,
+            "name": "Default",
+            "show": false,
+            "size": 16,
+            "stroke_colour": "#000000",
+            "stroke_size": 3,
+            "style": "Regular",
+            "text": "",
+            "text_override": null,
+            "underline": false
+          }
+        ],
+        "supported_in_multi_actions": false,
+        "tooltip": "Display a live telemetry value, such as altitude or fuel.",
+        "uuid": "com.cloudimperiumgames.stardeck.gauge",
+        "visible_in_action_list": true
+      },
+      "children": null,
+      "context": "Keypad.5.0",
+      "current_state": 0,
+      "settings": {
+        "field_id": "locomotion",
+        "sd_page": 2,
+        "sd_profile": "StarDeck Virtual",
+        "see_through": true
+      },
+      "states": [
+        {
+          "alignment": "middle",
+          "background_colour": "#000000",
+          "colour": "#FFFFFF",
+          "family": "Liberation Sans",
+          "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/gauge-0.png",
+          "image_override": null,
+          "image_scale": 100,
+          "name": "Default",
+          "show": false,
+          "size": 16,
+          "stroke_colour": "#000000",
+          "stroke_size": 3,
+          "style": "Regular",
+          "text": "",
+          "text_override": null,
+          "underline": false
+        }
+      ]
+    },
+    {
+      "action": {
+        "controllers": [
+          "Keypad"
+        ],
+        "disable_automatic_states": false,
+        "encoder": null,
+        "icon": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/actions/trigger@2x.png",
+        "name": "Trigger Action",
+        "plugin": "com.cloudimperiumgames.stardeck.sdPlugin",
+        "property_inspector": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/propertyinspector/pi.html",
+        "states": [
+          {
+            "alignment": "middle",
+            "background_colour": "#000000",
+            "colour": "#FFFFFF",
+            "family": "Liberation Sans",
+            "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/trigger-0.png",
+            "image_override": null,
+            "image_scale": 100,
+            "name": "Default",
+            "show": true,
+            "size": 16,
+            "stroke_colour": "#000000",
+            "stroke_size": 3,
+            "style": "Regular",
+            "text": "",
+            "text_override": null,
+            "underline": false
+          }
+        ],
+        "supported_in_multi_actions": true,
+        "tooltip": "Fire a Star Citizen action, such as toggling the landing gear.",
+        "uuid": "com.cloudimperiumgames.stardeck.trigger",
+        "visible_in_action_list": true
+      },
+      "children": null,
+      "context": "Keypad.6.0",
+      "current_state": 0,
+      "settings": {
+        "action_name": "v_starmap",
+        "icon_style": "glyph",
+        "sd_page": 2,
+        "sd_profile": "StarDeck Virtual",
+        "see_through": true
+      },
+      "states": [
+        {
+          "alignment": "middle",
+          "background_colour": "#000000",
+          "colour": "#FFFFFF",
+          "family": "Liberation Sans",
+          "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/trigger-0.png",
+          "image_override": null,
+          "image_scale": 100,
+          "name": "Default",
+          "show": true,
+          "size": 16,
+          "stroke_colour": "#000000",
+          "stroke_size": 3,
+          "style": "Regular",
+          "text": "",
+          "text_override": null,
+          "underline": false
+        }
+      ]
+    },
+    {
+      "action": {
+        "controllers": [
+          "Keypad"
+        ],
+        "disable_automatic_states": false,
+        "encoder": null,
+        "icon": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/actions/trigger@2x.png",
+        "name": "Trigger Action",
+        "plugin": "com.cloudimperiumgames.stardeck.sdPlugin",
+        "property_inspector": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/propertyinspector/pi.html",
+        "states": [
+          {
+            "alignment": "middle",
+            "background_colour": "#000000",
+            "colour": "#FFFFFF",
+            "family": "Liberation Sans",
+            "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/trigger-0.png",
+            "image_override": null,
+            "image_scale": 100,
+            "name": "Default",
+            "show": true,
+            "size": 16,
+            "stroke_colour": "#000000",
+            "stroke_size": 3,
+            "style": "Regular",
+            "text": "",
+            "text_override": null,
+            "underline": false
+          }
+        ],
+        "supported_in_multi_actions": true,
+        "tooltip": "Fire a Star Citizen action, such as toggling the landing gear.",
+        "uuid": "com.cloudimperiumgames.stardeck.trigger",
+        "visible_in_action_list": true
+      },
+      "children": null,
+      "context": "Keypad.7.0",
+      "current_state": 0,
+      "settings": {
+        "action_name": "mobiglas",
+        "icon_style": "glyph",
+        "sd_page": 2,
+        "sd_profile": "StarDeck Virtual",
+        "see_through": true
+      },
+      "states": [
+        {
+          "alignment": "middle",
+          "background_colour": "#000000",
+          "colour": "#FFFFFF",
+          "family": "Liberation Sans",
+          "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/trigger-0.png",
+          "image_override": null,
+          "image_scale": 100,
+          "name": "Default",
+          "show": true,
+          "size": 16,
+          "stroke_colour": "#000000",
+          "stroke_size": 3,
+          "style": "Regular",
+          "text": "",
+          "text_override": null,
+          "underline": false
+        }
+      ]
+    },
+    {
+      "action": {
+        "controllers": [
+          "Keypad"
+        ],
+        "disable_automatic_states": false,
+        "encoder": null,
+        "icon": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/actions/trigger@2x.png",
+        "name": "Trigger Action",
+        "plugin": "com.cloudimperiumgames.stardeck.sdPlugin",
+        "property_inspector": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/propertyinspector/pi.html",
+        "states": [
+          {
+            "alignment": "middle",
+            "background_colour": "#000000",
+            "colour": "#FFFFFF",
+            "family": "Liberation Sans",
+            "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/trigger-0.png",
+            "image_override": null,
+            "image_scale": 100,
+            "name": "Default",
+            "show": true,
+            "size": 16,
+            "stroke_colour": "#000000",
+            "stroke_size": 3,
+            "style": "Regular",
+            "text": "",
+            "text_override": null,
+            "underline": false
+          }
+        ],
+        "supported_in_multi_actions": true,
+        "tooltip": "Fire a Star Citizen action, such as toggling the landing gear.",
+        "uuid": "com.cloudimperiumgames.stardeck.trigger",
+        "visible_in_action_list": true
+      },
+      "children": null,
+      "context": "Keypad.8.0",
+      "current_state": 0,
+      "settings": {
+        "action_name": "toggle_flashlight",
+        "icon_style": "glyph",
+        "sd_page": 2,
+        "sd_profile": "StarDeck Virtual",
+        "see_through": true
+      },
+      "states": [
+        {
+          "alignment": "middle",
+          "background_colour": "#000000",
+          "colour": "#FFFFFF",
+          "family": "Liberation Sans",
+          "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/trigger-0.png",
+          "image_override": null,
+          "image_scale": 100,
+          "name": "Default",
+          "show": true,
+          "size": 16,
+          "stroke_colour": "#000000",
+          "stroke_size": 3,
+          "style": "Regular",
+          "text": "",
+          "text_override": null,
+          "underline": false
+        }
+      ]
+    },
+    {
+      "action": {
+        "controllers": [
+          "Keypad"
+        ],
+        "disable_automatic_states": false,
+        "encoder": null,
+        "icon": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/actions/operator-mode@2x.png",
+        "name": "Operator Mode",
+        "plugin": "com.cloudimperiumgames.stardeck.sdPlugin",
+        "property_inspector": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/propertyinspector/pi.html",
+        "states": [
+          {
+            "alignment": "middle",
+            "background_colour": "#000000",
+            "colour": "#FFFFFF",
+            "family": "Liberation Sans",
+            "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/operator-mode-0.png",
+            "image_override": null,
+            "image_scale": 100,
+            "name": "Default",
+            "show": false,
+            "size": 16,
+            "stroke_colour": "#000000",
+            "stroke_size": 3,
+            "style": "Regular",
+            "text": "",
+            "text_override": null,
+            "underline": false
+          }
+        ],
+        "supported_in_multi_actions": false,
+        "tooltip": "The seat's operator mode — flight, guns, missiles, scanning, mining… — and a press to change it.",
+        "uuid": "com.cloudimperiumgames.stardeck.operator-mode",
+        "visible_in_action_list": true
+      },
+      "children": null,
+      "context": "Keypad.9.0",
+      "current_state": 0,
+      "settings": {
+        "sd_page": 2,
+        "sd_profile": "StarDeck Virtual",
+        "see_through": true
+      },
+      "states": [
+        {
+          "alignment": "middle",
+          "background_colour": "#000000",
+          "colour": "#FFFFFF",
+          "family": "Liberation Sans",
+          "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/operator-mode-0.png",
+          "image_override": null,
+          "image_scale": 100,
+          "name": "Default",
+          "show": false,
+          "size": 16,
+          "stroke_colour": "#000000",
+          "stroke_size": 3,
+          "style": "Regular",
+          "text": "",
+          "text_override": null,
+          "underline": false
+        }
+      ]
+    },
+    {
+      "action": {
+        "controllers": [
+          "Keypad"
+        ],
+        "disable_automatic_states": false,
+        "encoder": null,
+        "icon": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/actions/status@2x.png",
+        "name": "Game",
+        "plugin": "com.cloudimperiumgames.stardeck.sdPlugin",
+        "property_inspector": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/propertyinspector/pi.html",
+        "states": [
+          {
+            "alignment": "middle",
+            "background_colour": "#000000",
+            "colour": "#FFFFFF",
+            "family": "Liberation Sans",
+            "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/status-0.png",
+            "image_override": null,
+            "image_scale": 100,
+            "name": "Default",
+            "show": false,
+            "size": 16,
+            "stroke_colour": "#000000",
+            "stroke_size": 3,
+            "style": "Regular",
+            "text": "",
+            "text_override": null,
+            "underline": false
+          }
+        ],
+        "supported_in_multi_actions": false,
+        "tooltip": "Show the telemetry connection state; press to force a reconnect.",
+        "uuid": "com.cloudimperiumgames.stardeck.status",
+        "visible_in_action_list": true
+      },
+      "children": null,
+      "context": "Keypad.10.0",
+      "current_state": 0,
+      "settings": {
+        "sd_page": 2,
+        "sd_profile": "StarDeck Virtual",
+        "see_through": true
+      },
+      "states": [
+        {
+          "alignment": "middle",
+          "background_colour": "#000000",
+          "colour": "#FFFFFF",
+          "family": "Liberation Sans",
+          "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/status-0.png",
+          "image_override": null,
+          "image_scale": 100,
+          "name": "Default",
+          "show": false,
+          "size": 16,
+          "stroke_colour": "#000000",
+          "stroke_size": 3,
+          "style": "Regular",
+          "text": "",
+          "text_override": null,
+          "underline": false
+        }
+      ]
+    },
+    {
+      "action": {
+        "controllers": [
+          "Keypad"
+        ],
+        "disable_automatic_states": false,
+        "encoder": null,
+        "icon": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/status.png",
+        "name": "Switch Profile",
+        "plugin": "com.amansprojects.starterpack.sdPlugin",
+        "property_inspector": "plugins/com.amansprojects.starterpack.sdPlugin/propertyInspector/switchProfile.html",
+        "states": [
+          {
+            "alignment": "middle",
+            "background_colour": "#000000",
+            "colour": "#FFFFFF",
+            "family": "Liberation Sans",
+            "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/status.png",
+            "image_override": null,
+            "image_scale": 100,
+            "name": "",
+            "show": true,
+            "size": 16,
+            "stroke_colour": "#000000",
+            "stroke_size": 10,
+            "style": "Regular",
+            "text": "",
+            "text_override": "SOCIAL",
+            "underline": false
+          }
+        ],
+        "supported_in_multi_actions": true,
+        "tooltip": "Switch the selected profile",
+        "uuid": "com.amansprojects.starterpack.switchprofile",
+        "visible_in_action_list": true
+      },
+      "children": null,
+      "context": "Keypad.11.0",
+      "current_state": 0,
+      "settings": {
+        "nav_label": "SOCIAL",
+        "profile": "StarDeck_virtual_Social"
+      },
+      "states": [
+        {
+          "alignment": "middle",
+          "background_colour": "#000000",
+          "colour": "#FFFFFF",
+          "family": "Liberation Sans",
+          "image": "plugins/com.cloudimperiumgames.stardeck.sdPlugin/imgs/key/status.png",
+          "image_override": null,
+          "image_scale": 100,
+          "name": "",
+          "show": true,
+          "size": 16,
+          "stroke_colour": "#000000",
+          "stroke_size": 10,
+          "style": "Regular",
+          "text": "",
+          "text_override": "SOCIAL",
+          "underline": false
+        }
+      ]
+    }
+  ],
+  "sliders": []
+}

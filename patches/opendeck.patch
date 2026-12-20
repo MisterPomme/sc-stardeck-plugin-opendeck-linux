@@ -1,0 +1,27 @@
+diff --git a/src-tauri/build.rs b/src-tauri/build.rs
+index 0b6c697..ead3ad4 100644
+--- a/src-tauri/build.rs
++++ b/src-tauri/build.rs
+@@ -25,10 +25,7 @@ fn main() {
+ 
+ 		Ok(())
+ 	}() {
+-		#[cfg(debug_assertions)]
+ 		eprintln!("Failed to build builtin plugins: {error}");
+-		#[cfg(not(debug_assertions))]
+-		panic!("Failed to build builtin plugins: {error}");
+ 	}
+ 
+ 	built::write_built_file().expect("failed to acquire build-time information");
+diff --git a/src-tauri/src/events/inbound/mod.rs b/src-tauri/src/events/inbound/mod.rs
+index 2983f6c..919ee03 100644
+--- a/src-tauri/src/events/inbound/mod.rs
++++ b/src-tauri/src/events/inbound/mod.rs
+@@ -114,6 +114,7 @@ pub async fn process_incoming_message(data: Result<Message, Error>, uuid: &str,
+ 			} else if matches!(decoded, InboundEventType::SwitchProfile(_) | InboundEventType::DeviceBrightness(_))
+ 				&& uuid != "com.amansprojects.starterpack.sdPlugin"
+ 				&& uuid != "opendeck_alternative_elgato_implementation"
++				&& uuid != "com.cloudimperiumgames.stardeck.sdPlugin"
+ 			{
+ 				return;
+ 			}

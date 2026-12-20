@@ -1,0 +1,15 @@
+{
+  "ApplicationsToMonitor": {
+    "linux": [
+      "StarCitizen.exe",
+      "StarCitizenDev.exe"
+    ]
+  },
+  "CodePathLin": "sc-streamdeck",
+  "OS": [
+    {
+      "MinimumVersion": "1.0",
+      "Platform": "linux"
+    }
+  ]
+}
