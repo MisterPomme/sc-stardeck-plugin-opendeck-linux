@@ -8,7 +8,7 @@ SRC=/home/olivier/Projets/OpenDeck-2.14.3
 BIN="$SRC/src-tauri/target/release/opendeck"
 
 if [ ! -f "$BIN" ]; then
-	(cd "$SRC" && npm install && npm run build && cd src-tauri && cargo build --release)
+	(cd "$SRC" && npm install && npm run build && cd src-tauri && cargo build --release --features custom-protocol)
 fi
 
 sudo cp "$BIN" /usr/bin/opendeck

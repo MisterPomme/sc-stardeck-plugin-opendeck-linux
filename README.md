@@ -95,13 +95,14 @@ git clone --depth 1 --branch v2.14.3 https://github.com/nekename/OpenDeck OpenDe
 cd OpenDeck-2.14.3
 git apply /path/to/sc-stardeck-plugin/patches/opendeck.patch
 npm install && npm run build
-cd src-tauri && cargo build --release
+cd src-tauri && cargo build --release --features custom-protocol
 sudo cp target/release/opendeck /usr/bin/opendeck && sudo chmod 755 /usr/bin/opendeck
 ```
 
-A `cargo build` loads the frontend from `http://localhost:5173`, so keep `npm run dev` running or
-the window shows "Could not connect to localhost". Without the patch, manual page tabs still work;
-only automatic seat switching stays inactive. See `docs/INSTALL-opendeck.md`.
+The `custom-protocol` feature embeds the built frontend into the binary, so the installed
+binary is self-contained. Without it the window shows "Could not connect to localhost".
+Without the patch, manual page tabs still work; only automatic seat switching stays
+inactive. See `docs/INSTALL-opendeck.md`.
 
 ## Build from source
 
