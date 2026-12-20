@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Installs the patched OpenDeck (switchProfile gate + autostart wrapper) without touching
-# autostart; enable "start at login" from the OpenDeck settings menu to test it.
+# Installs the patched OpenDeck (switchProfile gate + single-entry autostart) as a
+# self-contained binary: no project directory needed at runtime. Autostart is left
+# to the OpenDeck settings menu ("start at login").
 set -euo pipefail
 
 SRC=/home/olivier/Projets/OpenDeck-2.14.3
@@ -13,18 +14,12 @@ fi
 sudo cp "$BIN" /usr/bin/opendeck
 sudo chmod 755 /usr/bin/opendeck
 
-mkdir -p "$HOME/.local/bin"
-cat >"$HOME/.local/bin/opendeck-patched" <<'EOF'
-#!/usr/bin/env bash
-set -u
-SRC=/home/olivier/Projets/OpenDeck-2.14.3
-if ! curl -s -o /dev/null http://localhost:5173/; then
-	(cd "$SRC" && nohup npm run dev >/tmp/opendeck-vite.log 2>&1 &)
-	sleep 3
-fi
-exec "$SRC/src-tauri/target/release/opendeck" "$@"
-EOF
-chmod +x "$HOME/.local/bin/opendeck-patched"
+# Drop the old wrapper if present: the binary embeds its frontend now.
+rm -f "$HOME/.local/bin/opendeck-patched"
+
+# Keep the icon outside the project so the menu entry survives a project deletion.
+mkdir -p "$HOME/.local/share/icons"
+cp "$SRC/src-tauri/icons/icon.png" "$HOME/.local/share/icons/opendeck-stardeck.png"
 
 mkdir -p "$HOME/.local/share/applications"
 cat >"$HOME/.local/share/applications/opendeck-stardeck.desktop" <<EOF
@@ -32,12 +27,12 @@ cat >"$HOME/.local/share/applications/opendeck-stardeck.desktop" <<EOF
 Type=Application
 Name=OpenDeck (StarDeck patched)
 Comment=OpenDeck with the StarDeck switchProfile patch
-Exec=$HOME/.local/bin/opendeck-patched
-Icon=$SRC/src-tauri/icons/icon.png
+Exec=/usr/bin/opendeck
+Icon=$HOME/.local/share/icons/opendeck-stardeck.png
 Terminal=false
 Categories=Utility;
 EOF
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 
-echo "patched OpenDeck installed at /usr/bin/opendeck; wrapper at ~/.local/bin/opendeck-patched; menu entry installed"
+echo "patched OpenDeck installed at /usr/bin/opendeck; menu entry installed"
 echo "autostart left to the OpenDeck settings menu"
