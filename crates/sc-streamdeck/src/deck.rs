@@ -1197,11 +1197,11 @@ impl Plugin {
         }
 
         if self.settings.passphrase_from_game {
-            if (first || !from_game_before) && !self.process.has_exited() {
+            // Re-read the game's profile on a timer even while connected, so a passphrase the
+            // player changes mid-game is picked up and the stream redials.
+            if !self.process.has_exited() {
                 self.request_lookup(false);
-                if self.game.status() == sc_telemetry_client::ConnectionStatus::Unauthenticated {
-                    self.passphrase_poll = Some(tokio::time::Instant::now() + PASSPHRASE_POLL);
-                }
+                self.passphrase_poll = Some(tokio::time::Instant::now() + PASSPHRASE_POLL);
             }
         } else {
             self.game_passphrase = None;

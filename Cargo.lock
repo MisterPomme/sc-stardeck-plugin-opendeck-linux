@@ -1546,7 +1546,7 @@ dependencies = [
 
 [[package]]
 name = "sc-field-catalog"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "sc-telemetry-proto",
  "serde",
@@ -1555,7 +1555,7 @@ dependencies = [
 
 [[package]]
 name = "sc-streamdeck"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -1588,7 +1588,7 @@ dependencies = [
 
 [[package]]
 name = "sc-telemetry-client"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "sc-field-catalog",
  "sc-telemetry-mock",
@@ -1601,7 +1601,7 @@ dependencies = [
 
 [[package]]
 name = "sc-telemetry-mock"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "bytes",
  "http",
@@ -1618,7 +1618,7 @@ dependencies = [
 
 [[package]]
 name = "sc-telemetry-proto"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "prost",
  "tonic",
@@ -1634,7 +1634,7 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
 name = "sd-protocol"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "futures-util",
  "serde",
@@ -2677,7 +2677,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "anyhow",
  "clap",
