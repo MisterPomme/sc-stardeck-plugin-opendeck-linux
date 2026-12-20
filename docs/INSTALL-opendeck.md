@@ -1,6 +1,8 @@
 # Manual installation under OpenDeck (Linux)
 
-Everything `scripts/install-opendeck.sh` does, step by step, for documentation or debugging.
+This is a fork of [cig-oss/sc-stardeck-plugin](https://github.com/cig-oss/sc-stardeck-plugin)
+adapted for OpenDeck on Linux. Everything `scripts/install-opendeck.sh` does, step by step, for
+documentation or debugging.
 
 ## 0. The installer
 
