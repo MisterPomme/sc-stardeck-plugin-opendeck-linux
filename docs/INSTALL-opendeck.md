@@ -65,11 +65,19 @@ never changes the profile. The patch (`patches/opendeck.patch`) does two things:
 plugin's uuid to that allow-list, and it stops `build.rs` from panicking when `deno` is absent so a
 source tree builds without the bundled-plugin step. Apply it to an OpenDeck source tree and rebuild:
 
+Full step, from a clean tree (the source used here is `nekename/OpenDeck` at tag `v2.14.3`):
+
 ```bash
-git -C /path/OpenDeck apply patches/opendeck.patch
-cd /path/OpenDeck/src-tauri && cargo build --release
+git clone --depth 1 --branch v2.14.3 https://github.com/nekename/OpenDeck OpenDeck-2.14.3
+cd OpenDeck-2.14.3
+git apply /path/to/sc-stardeck-plugin/patches/opendeck.patch   # allow-list + build.rs fix
+npm install && npm run build        # the frontend the webview loads
+cd src-tauri && cargo build --release
 sudo cp target/release/opendeck /usr/bin/opendeck && sudo chmod 755 /usr/bin/opendeck
 ```
+
+A `cargo build` (not `tauri build`) loads the frontend from `http://localhost:5173`, so keep
+`npm run dev` running in the OpenDeck tree, or the window shows "Could not connect to localhost".
 
 Without a rebuild, manual page tabs (the starterpack `switchprofile` action) still work; only
 automatic seat switching stays inactive.
