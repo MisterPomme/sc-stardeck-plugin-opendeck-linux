@@ -87,9 +87,21 @@ cargo xtask open-deck                    # writes opendeck-profiles/<deck>/<id>.
 ## The OpenDeck patch
 
 OpenDeck accepts `switchProfile` only from two bundled plugins. `patches/opendeck.patch` adds this
-plugin's uuid to that allow-list (and stops `build.rs` from panicking when `deno` is absent). Apply
-it to an OpenDeck source tree and rebuild to enable automatic page switching. Without it, manual
-page tabs still work.
+plugin's uuid to that allow-list (and stops `build.rs` from panicking when `deno` is absent). Build
+it from a clean tree (source: `nekename/OpenDeck` at `v2.14.3`):
+
+```bash
+git clone --depth 1 --branch v2.14.3 https://github.com/nekename/OpenDeck OpenDeck-2.14.3
+cd OpenDeck-2.14.3
+git apply /path/to/sc-stardeck-plugin/patches/opendeck.patch
+npm install && npm run build
+cd src-tauri && cargo build --release
+sudo cp target/release/opendeck /usr/bin/opendeck && sudo chmod 755 /usr/bin/opendeck
+```
+
+A `cargo build` loads the frontend from `http://localhost:5173`, so keep `npm run dev` running or
+the window shows "Could not connect to localhost". Without the patch, manual page tabs still work;
+only automatic seat switching stays inactive. See `docs/INSTALL-opendeck.md`.
 
 ## Build from source
 
