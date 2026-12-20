@@ -50,6 +50,8 @@ default it reads it from your game profile, or you can paste it under **Global P
 Keys show the state of the game: **OFFLINE** (game not running or unreachable), **STALE** (no fresh
 data for 5s), and a red tint while your character is dead.
 
+Only the profile of the MK2 version has been tested, I do not have any others.
+
 ## Profiles and automatic page switching
 
 OpenDeck ignores Elgato's pages, so this fork turns each deck page and each folder into its own
