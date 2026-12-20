@@ -13,6 +13,35 @@ index 0b6c697..ead3ad4 100644
  	}
  
  	built::write_built_file().expect("failed to acquire build-time information");
+diff --git a/src-tauri/src/events/frontend/settings.rs b/src-tauri/src/events/frontend/settings.rs
+index 72fc06c..0d1952b 100644
+--- a/src-tauri/src/events/frontend/settings.rs
++++ b/src-tauri/src/events/frontend/settings.rs
+@@ -23,7 +23,23 @@ pub async fn get_settings() -> crate::store::Settings {
+ pub async fn set_settings(_app: AppHandle, settings: crate::store::Settings) -> Result<(), Error> {
+ 	#[cfg(not(debug_assertions))]
+ 	let _ = match settings.autolaunch {
+-		true => _app.autolaunch().enable(),
++		true => {
++			let _ = _app.autolaunch().enable();
++			// The autostart plugin writes the raw binary; point it at the StarDeck wrapper so the
++			// frontend (vite) comes up too.
++			if let Ok(home) = std::env::var("HOME") {
++				let dir = Path::new(&home).join(".config/autostart");
++				let _ = std::fs::create_dir_all(&dir);
++				let _ = std::fs::write(
++					dir.join(format!("{PRODUCT_NAME}.desktop")),
++					format!(
++						"[Desktop Entry]\nType=Application\nName={PRODUCT_NAME}\nExec={}/.local/bin/opendeck-patched --hide\n",
++						std::env::var("HOME").unwrap_or_default()
++					),
++				);
++			}
++			Ok(())
++		}
+ 		false => _app.autolaunch().disable(),
+ 	};
+ 
 diff --git a/src-tauri/src/events/inbound/mod.rs b/src-tauri/src/events/inbound/mod.rs
 index 2983f6c..919ee03 100644
 --- a/src-tauri/src/events/inbound/mod.rs
