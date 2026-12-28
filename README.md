@@ -68,7 +68,7 @@ OpenDeck only honours `switchProfile` from a few plugins; see the patch below.
 
 ## The release
 
-`StarDeck-opendeck-0.9.0.zip` contains, unzipped:
+`StarDeck-opendeck-1.0.1.zip` contains, unzipped:
 
 - `com.cloudimperiumgames.stardeck.sdPlugin/` — the plugin to install in OpenDeck, native binary
   included (the final state, no build needed);
