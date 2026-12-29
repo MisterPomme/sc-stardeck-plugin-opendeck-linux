@@ -140,9 +140,15 @@ fn icon_path(id: &str) -> Option<&'static str> {
 /// The text a key shows when no label is set: the target profile's short name.
 fn default_label(settings: &Json) -> String {
     profile(settings).map_or_else(String::new, |id| {
-        id.rsplit_once('_')
-            .map_or_else(|| id.clone(), |(_, tail)| tail.to_owned())
-            .to_uppercase()
+        let tail = id.rsplit_once('_').map_or_else(|| id.clone(), |(_, tail)| tail.to_owned());
+        let mut out = String::new();
+        for (at, ch) in tail.char_indices() {
+            if at > 0 && ch.is_uppercase() && tail[..at].chars().next_back().is_some_and(char::is_lowercase) {
+                out.push(' ');
+            }
+            out.extend(ch.to_uppercase());
+        }
+        out
     })
 }
 
@@ -381,52 +387,26 @@ mod tests {
     }
 
     #[test]
-    fn each_kind_sends_the_deck_where_its_name_says() {
-        let tab = json!({ "nav_page": 3 });
-        assert_eq!(
-            NavKind::from_settings(&tab).target(&tab, false),
-            NavTarget::Page(2)
-        );
-        let cycle = json!({ "nav_kind": "cycle" });
-        let kind = NavKind::from_settings(&cycle);
-        assert!(kind.waits_for_release());
-        assert_eq!(kind.target(&cycle, false), NavTarget::Next);
-        assert_eq!(kind.target(&cycle, true), NavTarget::Home);
-        for (name, target) in [
-            ("home", NavTarget::Home),
-            ("prev", NavTarget::Previous),
-            ("next", NavTarget::Next),
-            ("current", NavTarget::Home),
-        ] {
-            let settings = json!({ "nav_kind": name });
-            assert_eq!(
-                NavKind::from_settings(&settings).target(&settings, false),
-                target
-            );
-        }
+    fn a_key_targets_the_profile_it_names() {
+        let tab = json!({ "nav_profile": "StarDeck_mk2_Ship" });
+        assert_eq!(profile(&tab).as_deref(), Some("StarDeck_mk2_Ship"));
+        assert_eq!(profile(&json!({ "nav_label": "SHIP" })).as_deref(), None);
     }
 
     #[test]
-    fn a_tab_lights_only_on_its_own_page() {
-        let on = digest(json!({ "nav_page": 2 }), Some(&VIEW));
-        let off = digest(json!({ "nav_page": 1 }), Some(&VIEW));
+    fn a_tab_lights_only_on_its_own_profile() {
+        let showing = crate::profiles::open_deck_profile(VIEW.profile, VIEW.current).expect("id");
+        let on = digest(json!({ "nav_profile": showing }), Some(&VIEW));
+        let off = digest(json!({ "nav_profile": "StarDeck_mk2_Mining" }), Some(&VIEW));
         assert!(on.contains("\u{1f}true\u{1f}"), "{on}");
         assert!(off.contains("\u{1f}false\u{1f}"), "{off}");
     }
 
     #[test]
-    fn a_tab_also_lights_on_its_extra_pages() {
-        let lit = digest(json!({ "nav_page": 1, "nav_also": "2, 3" }), Some(&VIEW));
-        assert!(lit.contains("\u{1f}true\u{1f}"), "{lit}");
-        let unlisted = digest(json!({ "nav_page": 1, "nav_also": "3" }), Some(&VIEW));
-        assert!(unlisted.contains("\u{1f}false\u{1f}"), "{unlisted}");
-    }
-
-    #[test]
-    fn a_tab_is_named_after_its_page_unless_labelled() {
-        assert!(digest(json!({ "nav_page": 3 }), Some(&VIEW)).contains("ON FOOT"));
-        assert!(digest(json!({ "nav_page": 3 }), None).contains("PAGE 3"));
-        assert!(digest(json!({ "nav_page": 3, "nav_label": "EVA" }), Some(&VIEW)).contains("EVA"));
+    fn a_tab_is_named_after_its_profile_unless_labelled() {
+        assert!(digest(json!({ "nav_profile": "StarDeck_mk2_OnFoot" }), Some(&VIEW)).contains("ON FOOT"));
+        assert!(digest(json!({ "nav_profile": "StarDeck_mk2_OnFoot" }), None).contains("ON FOOT"));
+        assert!(digest(json!({ "nav_profile": "StarDeck_mk2_OnFoot", "nav_label": "EVA" }), Some(&VIEW)).contains("EVA"));
     }
 
     #[test]
@@ -442,11 +422,10 @@ mod tests {
 
     fn tab(size: TextSize, has_icon: bool) -> Picture<'static> {
         Picture {
-            kind: NavKind::Tab,
             label: "SHIP",
             active: false,
             accent: Rgb(0, 0, 0),
-            view: Some(&VIEW),
+            dim: false,
             has_icon,
             size,
             arrow: false,

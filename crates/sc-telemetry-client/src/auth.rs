@@ -57,6 +57,12 @@ impl Passphrase {
         Ok(Some(Self(Arc::from(trimmed))))
     }
 
+    /// The passphrase text.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
     fn header(&self) -> MetadataValue<Ascii> {
         let mut value: MetadataValue<Ascii> = format!("Bearer {}", self.0)
             .parse()

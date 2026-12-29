@@ -210,7 +210,44 @@ function handle(event) {
   }
 }
 
+/// Shows a passphrase in the field, masked with asterisks while "Show" is unchecked.
+function setPassphraseValue(text) {
+  const input = document.getElementById('global-passphrase');
+  const show = document.getElementById('global-passphrase-show');
+  if (!input) return;
+  if (show && !show.checked) {
+    input.dataset.real = text;
+    input.value = '*'.repeat(text.length);
+  } else {
+    input.value = text;
+  }
+}
+
 function onPluginMessage(payload) {
+  if (payload.game_passphrase) {
+    setPassphraseValue(payload.game_passphrase);
+  }
+  if (payload.source === 'game_passphrase') {
+    if (payload.passphrase) setPassphraseValue(payload.passphrase);
+    if (payload.game_root) {
+      const input = document.getElementById('global-game-root');
+      if (input) input.value = payload.game_root;
+    }
+    return;
+  }
+  if (payload.source === 'browse') {
+    const input = document.getElementById('global-game-root');
+    if (input && payload.path) {
+      input.value = payload.path;
+      globalSettings.game_root = payload.path;
+      saveGlobalSettings();
+    }
+    return;
+  }
+  if (payload.source === 'live' && payload.detected_game_root) {
+    const input = document.getElementById('global-game-root');
+    if (input) input.value = payload.detected_game_root;
+  }
   if (payload.source !== 'live' && payload.source !== 'none') {
     // Not one of ours. A future message type must not be able to blank the picker.
     return;
@@ -942,9 +979,20 @@ function bindGlobals() {
   const show = document.getElementById('global-passphrase-show');
   const passphrase = document.getElementById('global-passphrase');
   if (show && passphrase) {
-    show.addEventListener('change', () => {
-      passphrase.type = show.checked ? 'text' : 'password';
-    });
+    const apply = () => {
+      if (show.checked) {
+        passphrase.readOnly = false;
+        passphrase.type = 'text';
+        passphrase.value =
+          passphrase.dataset.real || (globalSettings && globalSettings.passphrase) || '';
+      } else {
+        passphrase.dataset.real = passphrase.value;
+        passphrase.readOnly = true;
+        passphrase.type = 'password';
+        passphrase.value = '*'.repeat(passphrase.dataset.real.length);
+      }
+    };
+    show.addEventListener('change', apply);
   }
 
   const reset = document.getElementById('global-profiles-reset');
@@ -986,6 +1034,17 @@ function bindGlobals() {
   }
 
   const install = document.getElementById('install-profiles');
+  const browse = document.getElementById('browse-game-root');
+  if (browse) {
+    browse.addEventListener('click', () => {
+      send({
+        event: 'sendToPlugin',
+        action: actionUuid,
+        context: piUuid,
+        payload: { browse_game_root: true },
+      });
+    });
+  }
   if (install) {
     install.addEventListener('click', () => {
       send({

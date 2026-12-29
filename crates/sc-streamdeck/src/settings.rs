@@ -74,6 +74,8 @@ pub const PROFILE_ON_LAUNCH: &str = "profile_on_launch";
 /// Device ids whose StarDeck profile the app is known to hold.
 pub const INSTALLED_DECKS: &str = "installed_decks";
 pub const PASSPHRASE_FROM_GAME: &str = "passphrase_from_game";
+/// The game's channel directory (LIVE/PTU) or its parent, set by the inspector's browse.
+pub const GAME_ROOT: &str = "game_root";
 
 pub const TERRAIN_CAUTION: &str = "terrain_caution";
 pub const TERRAIN_WARNING: &str = "terrain_warning";
@@ -244,6 +246,7 @@ pub struct GlobalSettings {
     pub terrain: TerrainConfig,
     pub profile_on_launch: bool,
     pub passphrase_from_game: bool,
+    pub game_root: String,
     pub installed_decks: std::collections::BTreeSet<String>,
 }
 
@@ -266,6 +269,7 @@ impl Default for GlobalSettings {
             terrain: TerrainConfig::default(),
             profile_on_launch: true,
             passphrase_from_game: true,
+            game_root: String::new(),
             installed_decks: std::collections::BTreeSet::new(),
         }
     }
@@ -324,6 +328,13 @@ impl GlobalSettings {
                     Some(on) => *flag = on,
                     None => complaints.push(format!("{key} {value} is not a boolean")),
                 }
+            }
+        }
+
+        if let Some(value) = object.get(GAME_ROOT) {
+            match value.as_str() {
+                Some(root) => parsed.game_root = root.to_owned(),
+                None => complaints.push(format!("{GAME_ROOT} {value} is not a string")),
             }
         }
 

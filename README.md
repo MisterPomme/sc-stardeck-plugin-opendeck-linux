@@ -28,6 +28,11 @@ server.game.telemetry.trigger.actions.enabled = 1
 
 The second line lets key presses send actions. StarDeck also needs the telemetry passphrase; by
 default it reads it from your game profile, or you can paste it under **Global Plugin Settings**.
+With the game read on, the passphrase found in the game profile is filled into that field as it is
+read, and **Game directory** (with a Browse… button) points the lookup at your `LIVE` folder or its
+parent when the automatic install locations miss. Under wine the game root is taken from the
+running process's command line, so the detected path is the game's `LIVE` folder, not the wine
+loader; the field is refreshed whenever the game is found.
 
 ## What the keys do
 

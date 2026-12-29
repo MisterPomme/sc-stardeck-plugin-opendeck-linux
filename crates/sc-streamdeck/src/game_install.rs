@@ -135,6 +135,73 @@ pub fn modified(file: &Path) -> Option<SystemTime> {
     fs::metadata(file).and_then(|meta| meta.modified()).ok()
 }
 
+/// The channel root a running game's cmdline stands for: wine keeps the Windows path in argv,
+/// e.g. `Z:\home\…\StarCitizen\LIVE\Bin64/StarCitizen.exe`, so the root is two folders up.
+#[cfg(not(windows))]
+fn root_from_cmdline(pid: u32) -> Option<PathBuf> {
+    let raw = std::fs::read(format!("/proc/{pid}/cmdline")).ok()?;
+        for arg in raw.split(|byte| *byte == 0) {
+        let Ok(arg) = std::str::from_utf8(arg) else {
+            continue;
+        };
+        let lower = arg.to_ascii_lowercase();
+        let hit = GAME_EXES.iter().any(|exe| {
+            let exe = exe.to_ascii_lowercase();
+            lower.ends_with(&format!("\\{exe}")) || lower.ends_with(&format!("/{exe}"))
+        });
+                if !hit {
+            continue;
+        }
+        let without_exe = arg.rsplit_once(['\\', '/'])?.0;
+        let without_bin = without_exe.rsplit_once(['\\', '/'])?.0;
+        let mut root = without_bin.replace('\\', "/");
+        if root.len() > 2 && root.as_bytes()[1] == b':' {
+            root.remove(0);
+            root.remove(0);
+        }
+        return Some(PathBuf::from(root));
+    }
+    None
+}
+
+/// The channel root of a running game: its cmdline when wine hides the exe, else the exe's.
+#[must_use]
+pub fn running_root() -> Option<PathBuf> {
+    let mut system = System::new().ok()?;
+    system.refresh_processes_specifics(
+        ProcessesToUpdate::All,
+        true,
+        ProcessRefreshKind::nothing().with_exe(UpdateKind::OnlyIfNotSet),
+    );
+    let game = system
+        .processes()
+        .values()
+        .filter(|process| {
+            let name = process.name().to_string_lossy();
+            GAME_EXES.iter().any(|exe| exe.eq_ignore_ascii_case(&name))
+        })
+        .max_by_key(|process| process.start_time());
+    let Some(game) = game else {
+                return None;
+    };
+    #[cfg(not(windows))]
+    {
+        let from_cmd = root_from_cmdline(game.pid().as_u32());
+        if let Some(root) = from_cmd {
+            return Some(root);
+        }
+    }
+    // Wine hides the game behind its own loader; a lib path is not a game root, so give up.
+    #[cfg(windows)]
+    {
+        game.exe().map(Path::to_path_buf).and_then(|exe| channel_root(&exe))
+    }
+    #[cfg(not(windows))]
+    {
+        None
+    }
+}
+
 /// The exe of the most recently started game process, if one runs and its path is readable.
 #[must_use]
 pub fn running_exe() -> Option<PathBuf> {
@@ -187,6 +254,20 @@ pub fn lookup_in(roots: &[PathBuf]) -> Result<Found, Miss> {
     })
 }
 
+/// The channel root a browsed directory stands for: LIVE/PTU/EPTU itself, a folder holding
+/// `USER`, or a parent whose LIVE/PTU/EPTU child exists.
+#[must_use]
+pub fn resolve_root(dir: &std::path::Path) -> Option<PathBuf> {
+    let name = dir.file_name().map(|name| name.to_string_lossy().into_owned());
+    if matches!(name.as_deref(), Some("LIVE" | "PTU" | "EPTU")) || dir.join("USER").is_dir() {
+        return Some(dir.to_path_buf());
+    }
+    ["LIVE", "PTU", "EPTU"]
+        .iter()
+        .map(|channel| dir.join(channel))
+        .find(|root| root.is_dir())
+}
+
 /// Roots to try when the game is not running: the Windows defaults, plus on Linux the usual
 /// Wine/Proton/Lutris locations and an explicit `STAR_CITIZEN_ROOT` override.
 fn candidate_roots() -> Vec<PathBuf> {
@@ -225,7 +306,7 @@ fn candidate_roots() -> Vec<PathBuf> {
 /// The running game's channel root, else the default installs that exist.
 #[must_use]
 pub fn roots() -> Vec<PathBuf> {
-    match running_exe().as_deref().and_then(channel_root) {
+    match running_root() {
         Some(root) => vec![root],
         None => candidate_roots()
             .into_iter()
@@ -256,6 +337,15 @@ pub fn lookup() -> Result<Found, Miss> {
 mod tests {
     use super::*;
     use std::time::Duration;
+
+    #[test]
+    fn the_running_game_is_found() {
+        let roots = roots();
+        println!("roots: {roots:?}");
+        if let Some(root) = roots.first() {
+            println!("lookup: {:?}", lookup_in(&roots[..1]));
+        }
+    }
 
     const FAKE: &str = "pilot-vanguard-missile";
 

@@ -296,7 +296,12 @@ impl Plugin {
                 .logger()
                 .warn(format!("no Assistant schema for {id}: {problem}"));
         }
-
+        if self.settings.passphrase_from_game {
+            // Start polling right away: the game may already be running when the plugin starts.
+            self.passphrase_poll = Some(tokio::time::Instant::now() + PASSPHRASE_POLL);
+            self.request_lookup(false);
+        }
+        
         loop {
             tokio::select! {
                 event = events.next() => {
@@ -509,7 +514,22 @@ impl Plugin {
         }
     }
 
-    fn on_inspector_message(&mut self, payload: &serde_json::Value) {
+    fn on_inspector_message(&mut self, context: &str, payload: &serde_json::Value) {
+        if payload
+            .get("browse_game_root")
+            .and_then(serde_json::Value::as_bool)
+            == Some(true)
+        {
+            let root = rfd::FileDialog::new()
+                .pick_folder()
+                .and_then(|dir| game_install::resolve_root(&dir));
+            let _ = self.deck.send(Outbound::SendToPropertyInspector {
+                action: String::new(),
+                context: context.to_owned(),
+                payload: serde_json::json!({ "source": "browse", "path": root }),
+            });
+            return;
+        }
         if payload
             .get("install_profiles")
             .and_then(serde_json::Value::as_bool)
@@ -656,7 +676,9 @@ impl Plugin {
                 self.on_device_disconnect(&event.device);
             }
             Inbound::KeyUp(event) => self.on_key_up(&event.context),
-            Inbound::SendToPlugin(message) => self.on_inspector_message(&message.payload),
+            Inbound::SendToPlugin(message) => {
+                self.on_inspector_message(&message.context, &message.payload)
+            }
             Inbound::ApplicationDidLaunch(event) => {
                 self.on_application_launch(&event.payload.application);
             }
@@ -1073,6 +1095,13 @@ impl Plugin {
             },
             "installed_decks": self.profiles.installed(),
             "open_deck_profiles": crate::profiles::open_deck_profile_ids(),
+            "game_passphrase": self
+                .game_passphrase
+                .as_ref()
+                .map(|found| found.passphrase.as_str().to_owned()),
+            "detected_game_root": game_install::roots()
+                .first()
+                .map(|root| root.to_string_lossy().into_owned()),
             "passphrase_source": self.passphrase_source(),
         })
     }
@@ -1205,15 +1234,18 @@ impl Plugin {
             self.write_installed();
         }
 
+        if !self.settings.game_root.is_empty() {
+            self.game_root = Some(std::path::PathBuf::from(&self.settings.game_root));
+        }
         if self.settings.passphrase_from_game {
-            // Re-read the game's profile on a timer even while connected, so a passphrase the
+                        // Re-read the game's profile on a timer even while connected, so a passphrase the
             // player changes mid-game is picked up and the stream redials.
             if !self.process.has_exited() {
                 self.request_lookup(false);
                 self.passphrase_poll = Some(tokio::time::Instant::now() + PASSPHRASE_POLL);
             }
         } else {
-            self.game_passphrase = None;
+                        self.game_passphrase = None;
             self.last_miss = None;
             self.passphrase_poll = None;
             self.watched = None;
@@ -1693,17 +1725,13 @@ impl Plugin {
             self.launching_until = None;
         }
         let Some(due) = self.passphrase_poll else {
-            return;
+                        return;
         };
         if now < due {
             return;
         }
-        if self.game.status() == sc_telemetry_client::ConnectionStatus::Unauthenticated {
-            self.request_lookup(true);
-            self.passphrase_poll = Some(now + PASSPHRASE_POLL);
-        } else {
-            self.passphrase_poll = None;
-        }
+        self.request_lookup(true);
+        self.passphrase_poll = Some(now + PASSPHRASE_POLL);
     }
 
     fn request_lookup(&mut self, poll: bool) {
@@ -1762,6 +1790,23 @@ impl Plugin {
                         "passphrase read from the game profile ({})",
                         found.channel
                     ));
+                    let passphrase = found.passphrase.as_str().to_owned();
+                    for context in self.inspectors.keys() {
+                        let _ = self.deck.send(Outbound::SendToPropertyInspector {
+                            action: String::new(),
+                            context: context.clone(),
+                            payload: serde_json::json!({
+                                "source": "game_passphrase",
+                                "passphrase": passphrase,
+                                "game_root": crate::game_install::roots()
+                                    .first()
+                                    .map(|p| p.to_string_lossy().into_owned()),
+                            }),
+                        });
+                    }
+                    // The same push carries the detected game root, so the Game directory
+                    // field fills itself while the inspector is open.
+                    self.push_to_inspectors();
                 }
                 self.last_miss = None;
                 self.game_passphrase = Some(found);
