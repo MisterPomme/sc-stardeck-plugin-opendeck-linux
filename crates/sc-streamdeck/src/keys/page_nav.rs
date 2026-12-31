@@ -183,8 +183,11 @@ pub fn render(
     let veil = ctx.veil();
     let dim = view.is_none();
 
+    let border = crate::style::text(settings, crate::render::toggle::keys::BORDER)
+        .and_then(crate::render::toggle::Border::parse)
+        .unwrap_or(crate::render::toggle::Border::Thin);
     let digest = format!(
-        "{COMPOSITED}nav\u{1f}{label}\u{1f}{icon:?}\u{1f}{active}\u{1f}{dim}\u{1f}{accent:?}{}{}{}",
+        "{COMPOSITED}nav\u{1f}{label}\u{1f}{icon:?}\u{1f}{active}\u{1f}{dim}\u{1f}{accent:?}\u{1f}{border:?}{}{}{}",
         face.digest(),
         if size == TextSize::Auto {
             String::new()
@@ -205,6 +208,9 @@ pub fn render(
         has_icon: icon.is_some(),
         size,
         arrow,
+        border: crate::style::text(&key.settings, crate::render::toggle::keys::BORDER)
+            .and_then(crate::render::toggle::Border::parse)
+            .unwrap_or(crate::render::toggle::Border::Thin),
     };
     let image = draw(&picture, &face, icon, veil).ok()?;
     Some(KeyUpdate::new(
@@ -222,6 +228,7 @@ struct Picture<'a> {
     has_icon: bool,
     size: TextSize,
     arrow: bool,
+    border: crate::render::toggle::Border,
 }
 
 const ICON_SIZE: f32 = 46.0;
@@ -291,6 +298,20 @@ fn draw(
         &fitted.text,
         None,
     );
+    // The Border setting traces a ring round the tile, at the toggle face's widths.
+    if picture.border != crate::render::toggle::Border::Off {
+        let width = match picture.border {
+            crate::render::toggle::Border::Thick => 8.0,
+            _ => 4.0,
+        };
+        if picture.border == crate::render::toggle::Border::Glow {
+            svg.define(
+                r#"<filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>"#,
+            );
+            svg.ring(10.0, crate::style::palette::OFF, 1.0, None, Some("glow"));
+        }
+        svg.ring(width, crate::style::palette::OFF, 1.0, None, None);
+    }
     chevron(
         &mut svg,
         direction(picture),
@@ -427,6 +448,7 @@ mod tests {
             label: "SHIP",
             active: false,
             accent: Rgb(0, 0, 0),
+            border: crate::render::toggle::Border::Off,
             dim: false,
             has_icon,
             size,

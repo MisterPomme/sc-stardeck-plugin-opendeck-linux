@@ -406,8 +406,35 @@ function populateActionPicker(actions) {
     pickers.push(trigger);
   }
   for (const select of pickers) {
-    fillActionPicker(select, actions);
+    select._actions = actions;
+    const search = document.getElementById(select.id + '-search');
+    fillActionPicker(select, actions, search ? search.value : '');
+    ensureActionSearch(select);
   }
+}
+
+// One search box per action picker, like the keymap list: it narrows the options and
+// never selects anything on its own.
+function ensureActionSearch(select) {
+  const parent = select.parentElement;
+  if (!parent || document.getElementById(select.id + '-search')) return;
+  const row = select.closest('.row') || parent;
+  const wrap = document.createElement('div');
+  wrap.className = 'row';
+  const label = document.createElement('label');
+  label.textContent = 'Filter';
+  label.htmlFor = select.id + '-search';
+  const control = document.createElement('div');
+  control.className = 'control';
+  const input = document.createElement('input');
+  input.type = 'search';
+  input.id = select.id + '-search';
+  input.placeholder = 'Filter actions by name, shortcut or section';
+  input.addEventListener('input', () => fillActionPicker(select, select._actions, input.value));
+  control.appendChild(input);
+  wrap.appendChild(label);
+  wrap.appendChild(control);
+  row.parentNode.insertBefore(wrap, row);
 }
 
 // The Keymap file picker: one option per .xml found in the Game Directory's mappings folder.
@@ -552,8 +579,9 @@ function renderKeymapActions() {
   }
 }
 
-function fillActionPicker(select, actions) {
+function fillActionPicker(select, actions, query) {
   const key = select.dataset.setting;
+  const needle = (query || '').trim().toLowerCase();
   const hint = document.getElementById(select.id + '-hint') || { textContent: '' };
   select.textContent = '';
 
@@ -597,6 +625,9 @@ function fillActionPicker(select, actions) {
     group.label = category;
     const byName = [...members].sort((a, b) => a.name.localeCompare(b.name));
     for (const action of byName) {
+      if (needle && !(action.name + ' ' + action.category).toLowerCase().includes(needle)) {
+        continue;
+      }
       group.appendChild(option(action.name, action.name));
     }
     select.appendChild(group);

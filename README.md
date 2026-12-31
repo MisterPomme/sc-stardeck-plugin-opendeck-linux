@@ -72,6 +72,11 @@ from the game's own files, read at runtime:
   folder supplies bindings the chosen file does not mention.
 - **Press**: sends the shortcut stored with the action; a key whose action has
   no shortcut in the current file shows the red ERROR band.
+- **Wine caveat**: shortcuts carrying Right Alt (`ralt`) or AltGr do not fire
+  under wine: neither XTest nor the plugin's virtual keyboard exposes a
+  synthetic Right Alt the game's Right Alt binding accepts. For now, rebind
+  those keyboard shortcuts in game, or check whether a Trigger Action button
+  can replace them.
 
 ### Getting those files out of the game
 

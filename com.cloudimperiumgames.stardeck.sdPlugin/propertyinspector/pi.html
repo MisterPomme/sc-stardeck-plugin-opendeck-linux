@@ -280,9 +280,9 @@
 </section>
 <section data-action="com.cloudimperiumgames.stardeck.keymap" hidden>
   <div class="row">
-    <label for="keymap-search">Search</label>
+    <label for="keymap-search">Filter</label>
     <div class="control">
-      <input type="search" id="keymap-search" placeholder="Filter actions by name, shortcut or section…" />
+      <input type="search" id="keymap-search" placeholder="Filter actions by name, shortcut or section" />
     </div>
   </div>
 
@@ -309,6 +309,10 @@
       <label for="keymap-icon-style">Style</label>
       <div class="control"><select id="keymap-icon-style" data-setting="icon_style"><option value="">Action icon</option><option value="glyph">Glyph</option><option value="glyph_label">Glyph and label</option><option value="label">Label only</option><option value="switch">Switch</option><option value="app">Stream Deck image (set in the app)</option></select></div>
     </div>
+    <div class="row">
+      <label for="keymap-border">Border</label>
+      <div class="control"><select id="keymap-border" data-setting="border"><option value="">Auto</option><option value="none">None</option><option value="thin">Thin</option><option value="thick">Thick</option><option value="glow">Glow</option></select></div>
+    </div>
     <div class="row" data-show-when="icon_style=switch">
       <label for="keymap-switch-look">Switch look</label>
       <div class="control"><select id="keymap-switch-look" data-setting="switch_look"><option value="">Push button</option><option value="slide">Slide switch</option><option value="rocker">Rocker</option><option value="indicator">Indicator lamp</option><option value="lever">Lever</option></select></div>
@@ -328,10 +332,6 @@
     <div class="row">
       <label>Colour</label>
       <div class="control"><span data-colour data-setting="icon_color" data-default="role:accent" data-role-setting="icon_role"></span></div>
-    </div>
-    <div class="row">
-      <label for="keymap-border">Border</label>
-      <div class="control"><select id="keymap-border" data-setting="border"><option value="">Auto</option><option value="none">None</option><option value="thin">Thin</option><option value="thick">Thick</option><option value="glow">Glow</option></select></div>
     </div>
   </details>
 
@@ -1991,6 +1991,14 @@
   <div class="row">
     <label for="nav-label-size">Label size</label>
     <div class="control"><select id="nav-label-size" data-setting="label_size"><option value="">Auto</option><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option><option value="xl">Extra large</option></select></div>
+  </div>
+  <div class="row">
+    <label>Face colour</label>
+    <div class="control"><span data-colour data-setting="bg_color" data-default="role:face"></span></div>
+  </div>
+  <div class="row">
+    <label for="nav-border">Border</label>
+    <div class="control"><select id="nav-border" data-setting="border"><option value="">Auto</option><option value="none">None</option><option value="thin">Thin</option><option value="thick">Thick</option><option value="glow">Glow</option></select></div>
   </div>
   <div class="row">
     <label for="nav-icon">Icon</label>
