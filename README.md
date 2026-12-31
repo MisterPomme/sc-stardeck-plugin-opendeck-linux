@@ -136,9 +136,20 @@ cargo xtask open-deck                    # writes opendeck-profiles/<deck>/<id>.
 
 ## The OpenDeck patch
 
-OpenDeck accepts `switchProfile` only from two bundled plugins. `patches/opendeck.patch` adds this
-plugin's uuid to that allow-list (and stops `build.rs` from panicking when `deno` is absent). Build
-it from a clean tree (source: `nekename/OpenDeck` at `v2.14.3`):
+`patches/opendeck.patch` (7 files, applies clean on a `v2.14.3` tree) changes four things:
+
+- **switchProfile for OpenDeck**: OpenDeck accepts `switchProfile` only from two bundled
+  plugins; the patch adds this plugin's uuid to that allow-list, so the Profile Switch
+  buttons and the automatic seat switching drive the deck's pages.
+- **A roomier configuration side**: the property-inspector panel grows and shrinks with the
+  window instead of being clipped, while the Stream Deck view keeps its initial size; the
+  root height is pinned in pixels on resize so nothing jumps.
+- **Build fixes**: `build.rs` no longer panics when `deno` is absent and
+  `tauri.conf.json` builds the frontend with `npm run build`.
+- **Single autostart entry**: the autolaunch handling writes one `OpenDeck.desktop`
+  (`Exec=… --hide`) instead of duplicating entries.
+
+Build it from a clean tree (source: `nekename/OpenDeck` at `v2.14.3`):
 
 ```bash
 git clone --depth 1 --branch v2.14.3 https://github.com/nekename/OpenDeck OpenDeck-2.14.3
