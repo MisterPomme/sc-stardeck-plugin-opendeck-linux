@@ -271,6 +271,12 @@ pub fn render(
         trace,
     };
     let image = toggle.compose(state_art.as_deref()).ok()?;
+    if std::env::var_os("STARDECK_FACE_DEBUG").is_some() {
+        if let sd_protocol::ImageSource::Base64(data) = &image {
+            let safe = context.replace('.', "_");
+            let _ = std::fs::write(format!("/tmp/opencode/face-{safe}.b64"), data);
+        }
+    }
     Some(KeyUpdate::new(
         DrainClass::Gauge,
         digest,

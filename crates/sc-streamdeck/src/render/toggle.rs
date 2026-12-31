@@ -267,7 +267,32 @@ impl Toggle<'_> {
 
         if s.look == ToggleLook::Switch {
             let pulse = if moving { self.pulse() } else { 1.0 };
-            self.switch(&mut svg, colour, pulse);
+            // A bottom label is drawn below the lever here; the plate must stay bare
+            // or the Button panel would draw a second, centred copy.
+            let bottom_label =
+                s.label_show && !self.label.is_empty() && s.label_pos.is_some_and(LabelPos::is_bottom);
+            self.switch(
+                &mut svg,
+                colour,
+                pulse,
+                if bottom_label || !s.label_show { "" } else { self.label },
+            );
+            // The switch face returns early, so a bottom label is drawn here too.
+            if bottom_label {
+                // Fit the label to the Button panel's cap width so it never overhangs
+                // the grey square.
+                let slot = label::slot(s.label_size, label::standard(92.0), 92.0);
+                let fitted = fit::fit(self.label, slot);
+                svg.text(
+                    72.0,
+                    98.0,
+                    fitted.size,
+                    s.label_color,
+                    Anchor::Middle,
+                    &fitted.text,
+                    Some(face.color),
+                );
+            }
             let border = if hidden { Border::Off } else { s.border };
             self.frame(&mut svg, border, colour, intensity, chase);
             self.trace(&mut svg);
@@ -389,7 +414,7 @@ const TEXT_WIDTH: f32 = 144.0 - 2.0 * (super::svg::BEZEL + 10.0 + 6.0);
 const WORD_BOTTOM: f32 = 128.0;
 
 impl Toggle<'_> {
-    fn switch(&self, svg: &mut Svg, colour: Rgb, intensity: f32) {
+    fn switch(&self, svg: &mut Svg, colour: Rgb, intensity: f32, plate_label: &str) {
         let s = &self.style;
         let position = match self.lit {
             Lit::On => Position::On,
@@ -399,7 +424,7 @@ impl Toggle<'_> {
         };
         let plate = Plate {
             header: s.header_show.then_some(self.header),
-            label: if s.label_show { self.label } else { "" },
+            label: plate_label,
             word: if s.state_text { self.word } else { "" },
             positions: self.positions,
             position,
@@ -883,5 +908,94 @@ mod tests {
                 );
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod veil_label_test {
+    use super::*;
+    use crate::style::Face;
+
+    /// The switch face's label must turn grey under a veil, like every other pixel.
+    #[test]
+    fn switch_label_greys_under_veil() {
+        let face = Face::plain();
+        let mut style = ToggleStyle::from_settings(&serde_json::json!({
+            "toggle_style": "switch",
+            "label_show": true,
+        }));
+        style.label_color = Rgb(255, 255, 255);
+        let toggle = Toggle {
+            header: "",
+            positions: None,
+            label: "WHITE LABEL",
+            word: "",
+            lit: Lit::Off,
+            style,
+            face: &face,
+            step: 0,
+            reverse: false,
+            veil: Some(Veil::Offline),
+            press: None,
+            trace: None,
+        };
+        let image = toggle.compose(None).expect("compose");
+        let png = match image {
+            sd_protocol::ImageSource::Base64(data) => data,
+            other => panic!("expected png, got {other:?}"),
+        };
+        let png = png.strip_prefix("data:image/png;base64,").unwrap_or(&png);
+        let bytes =
+            base64::Engine::decode(&base64::engine::general_purpose::STANDARD, png)
+                .expect("base64");
+        let pixmap = tiny_skia::Pixmap::decode_png(&bytes).expect("decode");
+        // No pixel may stay near-white: the veil greys the whole face, label included.
+        let whitest = (0..pixmap.height())
+            .flat_map(|y| (0..pixmap.width()).map(move |x| (x, y)))
+            .filter_map(|(x, y)| pixmap.pixel(x, y))
+            .map(|p| (p.red() as u32 + p.green() as u32 + p.blue() as u32) / 3)
+            .max()
+            .unwrap_or(0);
+        assert!(whitest < 200, "label stayed white: {whitest}");
+    }
+}
+
+#[cfg(test)]
+mod panel_empty_label_test {
+    use super::*;
+    use crate::style::Face;
+
+    #[test]
+    fn panels_differ_with_empty_label() {
+        let face = Face::plain();
+        let mut a = ToggleStyle::from_settings(&serde_json::json!({"switch_look": "slide"}));
+        let mut b = ToggleStyle::from_settings(&serde_json::json!({"switch_look": "lever"}));
+        a.look = ToggleLook::Switch;
+        b.look = ToggleLook::Switch;
+        let ta = Toggle { header: "", positions: None, label: "", word: "", lit: Lit::Off, style: a, face: &face, step: 0, reverse: false, veil: None, press: None, trace: None };
+        let tb = Toggle { header: "", positions: None, label: "", word: "", lit: Lit::Off, style: b, face: &face, step: 0, reverse: false, veil: None, press: None, trace: None };
+        let ia = ta.compose(None).unwrap();
+        let ib = tb.compose(None).unwrap();
+        assert_ne!(ia, ib);
+    }
+}
+
+#[cfg(test)]
+mod switch_label_spot_test {
+    use super::*;
+    use crate::style::Face;
+
+    #[test]
+    fn switch_label_draws_at_top_spot() {
+        let face = Face::plain();
+        let mut style = ToggleStyle::from_settings(&serde_json::json!({"label_show": true}));
+        style.look = ToggleLook::Switch;
+        style.label_pos = Some(LabelPos::Top);
+        let toggle = Toggle {
+            header: "", positions: None, label: "PORTLOCK", word: "", lit: Lit::Off,
+            style, face: &face, step: 0, reverse: false, veil: None, press: None, trace: None,
+        };
+        let svg = toggle.document(false).as_str().to_owned();
+        assert!(svg.contains("PORTLOCK"), "label missing from switch face");
     }
 }

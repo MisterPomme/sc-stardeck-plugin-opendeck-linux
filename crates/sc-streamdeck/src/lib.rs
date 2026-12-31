@@ -18,6 +18,7 @@ pub mod demo;
 pub mod game;
 pub mod game_install;
 pub mod game_process;
+pub mod keymap;
 pub mod keys;
 pub mod life;
 pub mod log;

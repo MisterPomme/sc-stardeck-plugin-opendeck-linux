@@ -25,6 +25,7 @@ use sd_protocol::Settings;
 pub const ACTION_PREFIX: &str = concat!(plugin_uuid!(), ".");
 
 pub const TRIGGER: &str = concat!(plugin_uuid!(), ".trigger");
+pub const KEYMAP: &str = concat!(plugin_uuid!(), ".keymap");
 pub const STATE_TOGGLE: &str = concat!(plugin_uuid!(), ".state-toggle");
 pub const GAUGE: &str = concat!(plugin_uuid!(), ".gauge");
 pub const ANNUNCIATOR: &str = concat!(plugin_uuid!(), ".annunciator");
@@ -83,6 +84,7 @@ impl ActionKind {
             .map(|_| &uuid[ACTION_PREFIX.len()..]);
         match suffix {
             Some("trigger") => ActionKind::Trigger,
+            Some("keymap") => ActionKind::Trigger,
             Some("state-toggle") => ActionKind::StateToggle,
             Some("gauge") => ActionKind::Gauge,
             Some("annunciator") => ActionKind::Annunciator,
@@ -151,6 +153,7 @@ impl ActionKind {
 #[derive(Clone, Debug)]
 pub struct KeyInstance {
     pub kind: ActionKind,
+    pub uuid: String,
     pub device: String,
     pub settings: Settings,
 }
@@ -159,6 +162,7 @@ impl KeyInstance {
     pub fn new(action_uuid: &str, device: impl Into<String>, settings: Settings) -> Self {
         Self {
             kind: ActionKind::from_uuid(action_uuid),
+            uuid: action_uuid.to_owned(),
             device: device.into(),
             settings,
         }

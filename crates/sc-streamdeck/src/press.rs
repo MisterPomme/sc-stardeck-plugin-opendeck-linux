@@ -183,6 +183,7 @@ fn stroke(name: &str) -> Option<Stroke> {
             "add" | "plus" | "+" => scan(0x4e),
             "sub" | "minus" | "-" => scan(0x4a),
             "mul" | "*" => scan(0x37),
+            "div" | "/" => scan(0x35),
             "dot" | "decimal" | "." => scan(0x53),
             "lock" => scan(0x45),
             _ => None,
@@ -346,7 +347,7 @@ fn linux_key(stroke: Stroke) -> Result<enigo::Key, String> {
             0x28 => Key::Unicode('\''),
             0x29 => Key::Unicode('`'),
             0x2a => Key::Shift,
-            0x2b => Key::Unicode('\\'),
+            0x2b => Key::Other(0x5c), // backslash: enigo's Unicode path drops it on X11; the keysym lands
             0x2c..=0x32 => Key::Unicode(b"zxcvbnm"[usize::from(code - 0x2c)] as char),
             0x33 => Key::Unicode(','),
             0x34 => Key::Unicode('.'),
@@ -511,5 +512,19 @@ mod tests {
             action(json!({ "press_kind": "keys", "press_keys": "Ctrl+Banana" })),
             PressAction::Invalid(_)
         ));
+    }
+}
+
+#[cfg(test)]
+mod debug_tests {
+    use super::*;
+
+    #[test]
+    fn backslash_parse_and_send() {
+        let s = Shortcut::parse("\\").expect("parse");
+        #[cfg(target_os = "linux")]
+        {
+            send(&s).expect("send");
+        }
     }
 }

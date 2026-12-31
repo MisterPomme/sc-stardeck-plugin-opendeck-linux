@@ -84,6 +84,62 @@ title = "Death tint"
 description = "When true (the default), the key is tinted red while the player is dead."
 type = "boolean"
 
+
+[[action]]
+id = "keymap"
+summary = "Fires one Star Citizen game action, such as toggling the landing gear, and shows that action's icon and label. Same options as Trigger Action."
+requires = "Star Citizen running with telemetry enabled; shows OFFLINE until it connects."
+interaction = "Press: fires the action. A holdable action can be held for a set time. With hold to confirm on, the key must be held 1.5 s before it fires. A refused press shows a warning triangle."
+
+[[action.setting]]
+key = "keymap_file"
+title = "Keymap file"
+description = "The game's keymap file, e.g. user/client/0/controls/mappings/stelliverse_base_defaultProfile_LIVE.xml. The Action list below comes from it."
+type = "string"
+
+[[action.setting]]
+key = "action_name"
+title = "Game action"
+description = "The Star Citizen action the key fires, e.g. v_toggle_landing_system for the landing gear. Pick from the list; the key does nothing without it."
+required = true
+options = "actions"
+
+[[action.setting]]
+key = "icon_style"
+title = "Icon style"
+description = "How the action is drawn: its full icon, only its glyph in the icon colour, glyph and label, label only, or an image set in the Stream Deck app."
+options = "pi"
+
+[[action.setting]]
+key = "icon_color"
+title = "Icon colour"
+description = "Colour of the glyph, label and frame. Unset uses the action's own role, usually role:accent."
+options = "colour"
+
+[[action.setting]]
+key = "label_text"
+title = "Label"
+description = "Text drawn on the key. Unset shows the action's own short label. Keep it short: about 8 characters fit at the larger sizes."
+type = "string"
+max_length = 32
+
+[[action.setting]]
+key = "label_size"
+title = "Label size"
+description = "Size of the label text."
+options = "pi"
+
+[[action.setting]]
+key = "see_through"
+title = "See-through"
+description = "When true, the key has no background of its own, so the page background shows through."
+type = "boolean"
+
+[[action.setting]]
+key = "dead_tint"
+title = "Death tint"
+description = "When true (the default), the key is tinted red while the player is dead."
+type = "boolean"
 [[action]]
 id = "state-toggle"
 summary = "Shows the live state of one ship toggle, such as landing gear, lights or doors, and changes it when pressed."
@@ -659,24 +715,15 @@ type = "boolean"
 
 [[action]]
 id = "page-nav"
-summary = "Moves its deck between the pages of a StarDeck profile: a tab that opens one page and lights while that page shows, or a home, previous, next, cycle or current-page key."
-requires = "Works without the game. Works only in StarDeck's own profiles: the Stream Deck app lets a plugin change pages only in profiles it ships."
-interaction = "Press: a page tab opens its page; home opens the first page; previous and next step one page; a cycle key steps to the next page and returns home on a hold; a current-page key returns home."
+summary = "Switches its deck to a named StarDeck profile: a tab that lights while that profile shows, a folder key or a back key."
+requires = "Works without the game. Works only in StarDeck's own profiles: the Stream Deck app lets a plugin switch profiles only in profiles it ships."
+interaction = "Press: the deck switches to the profile named in nav_profile; the tab lights while that profile shows."
 
 [[action.setting]]
-key = "nav_kind"
-title = "Key kind"
-description = "What the key does. A page tab opens the page set in nav_page."
-options = "pi"
-
-[[action.setting]]
-key = "nav_page"
-title = "Page"
-description = "The page a page tab opens, counted from 1. Set it, using list_pages to find the deck's pages, whenever nav_kind is unset or a page tab (unset means a page tab). Ignored by the other kinds."
-options = "method:list_pages"
-type = "integer"
-min = 1
-max = 64
+key = "nav_profile"
+title = "Profile"
+description = "The OpenDeck profile id the key switches to, e.g. StarDeck_mk2_Ship."
+type = "string"
 
 [[action.setting]]
 key = "nav_label"

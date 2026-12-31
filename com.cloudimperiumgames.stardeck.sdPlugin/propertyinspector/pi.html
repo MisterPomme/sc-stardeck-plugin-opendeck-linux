@@ -213,7 +213,11 @@
     <summary>Look</summary>
     <div class="row">
       <label for="trigger-icon-style">Style</label>
-      <div class="control"><select id="trigger-icon-style" data-setting="icon_style"><option value="">Action icon</option><option value="glyph">Glyph</option><option value="glyph_label">Glyph and label</option><option value="label">Label only</option><option value="app">Stream Deck image (set in the app)</option></select></div>
+      <div class="control"><select id="trigger-icon-style" data-setting="icon_style"><option value="">Action icon</option><option value="glyph">Glyph</option><option value="glyph_label">Glyph and label</option><option value="label">Label only</option><option value="switch">Switch</option><option value="app">Stream Deck image (set in the app)</option></select></div>
+    </div>
+    <div class="row" data-show-when="icon_style=switch">
+      <label for="trigger-switch-look">Switch look</label>
+      <div class="control"><select id="trigger-switch-look" data-setting="switch_look"><option value="">Push button</option><option value="slide">Slide switch</option><option value="rocker">Rocker</option><option value="indicator">Indicator lamp</option><option value="lever">Lever</option></select></div>
     </div>
     <div class="row" data-show-when="icon_style=glyph_label,label">
       <label for="trigger-label-text">Label</label>
@@ -274,6 +278,101 @@
     </div>
   </details>
 </section>
+<section data-action="com.cloudimperiumgames.stardeck.keymap" hidden>
+  <div class="row">
+    <label for="keymap-search">Search</label>
+    <div class="control">
+      <input type="search" id="keymap-search" placeholder="Filter actions by name, shortcut or section…" />
+    </div>
+  </div>
+
+  <div class="row">
+    <label for="keymap-action">Action</label>
+    <div class="control">
+      <select id="keymap-action" data-setting="action_name"></select>
+    </div>
+  </div>
+  <p class="hint" id="keymap-action-hint"></p>
+
+  <div class="row">
+    <label for="keymap-hold">Confirm</label>
+    <div class="control checkbox">
+      <input type="checkbox" id="keymap-hold" data-setting="hold_to_confirm">
+      <span>Hold 1.5 s to fire</span>
+    </div>
+  </div>
+  <p class="hint danger">For eject and self destruct, so a bumped key does nothing.</p>
+
+  <details class="group" open>
+    <summary>Look</summary>
+    <div class="row">
+      <label for="keymap-icon-style">Style</label>
+      <div class="control"><select id="keymap-icon-style" data-setting="icon_style"><option value="">Action icon</option><option value="glyph">Glyph</option><option value="glyph_label">Glyph and label</option><option value="label">Label only</option><option value="switch">Switch</option><option value="app">Stream Deck image (set in the app)</option></select></div>
+    </div>
+    <div class="row" data-show-when="icon_style=switch">
+      <label for="keymap-switch-look">Switch look</label>
+      <div class="control"><select id="keymap-switch-look" data-setting="switch_look"><option value="">Push button</option><option value="slide">Slide switch</option><option value="rocker">Rocker</option><option value="indicator">Indicator lamp</option><option value="lever">Lever</option></select></div>
+    </div>
+    <div class="row">
+      <label for="keymap-label-text">Label</label>
+      <div class="control"><input type="text" id="keymap-label-text" data-setting="label_text" placeholder="The action's own label"></div>
+    </div>
+    <div class="row" data-show-when="icon_style=glyph_label,label">
+      <label for="keymap-label-size">Label size</label>
+      <div class="control"><select id="keymap-label-size" data-setting="label_size"><option value="">Auto</option><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option><option value="xl">Extra large</option></select></div>
+    </div>
+    <div class="row">
+      <label for="keymap-icon-image">Image</label>
+      <div class="control"><span class="pair"><input type="text" id="keymap-icon-image" data-setting="icon_image" placeholder="The action's own icon"><input type="file" id="keymap-icon-file" accept=".png,image/png" data-file-for="icon_image" hidden><button type="button" data-pick="keymap-icon-file">…</button><button type="button" data-clear="icon_image">✕</button></span></div>
+    </div>
+    <div class="row">
+      <label>Colour</label>
+      <div class="control"><span data-colour data-setting="icon_color" data-default="role:accent" data-role-setting="icon_role"></span></div>
+    </div>
+    <div class="row">
+      <label for="keymap-border">Border</label>
+      <div class="control"><select id="keymap-border" data-setting="border"><option value="">Auto</option><option value="none">None</option><option value="thin">Thin</option><option value="thick">Thick</option><option value="glow">Glow</option></select></div>
+    </div>
+  </details>
+
+  <details class="group" open>
+    <summary>On press</summary>
+    <div class="row">
+      <label for="keymap-press">Feedback</label>
+      <div class="control"><select id="keymap-press" data-setting="press_effect" data-default="flash"><option value="flash">Flash</option><option value="check">Check mark (Stream Deck)</option><option value="ripple">Ripple</option><option value="glow">Glow</option><option value="none">None</option></select></div>
+    </div>
+    <div class="row" data-holdable-only hidden>
+      <label for="keymap-press-hold">Hold for</label>
+      <div class="control"><select id="keymap-press-hold" data-setting="press_hold"><option value="">Tap</option><option value="500">0.5 s</option><option value="1000">1 s</option><option value="2000">2 s</option><option value="3000">3 s</option><option value="5000">5 s</option><option value="held">As long as the key is held</option></select></div>
+    </div>
+    <p class="hint" data-holdable-only hidden>This action can be held down in the game. "As long as the key is held" stops after 10 s.</p>
+  </details>
+
+  <details class="group">
+    <summary>Background &amp; death tint</summary>
+    <div class="row">
+      <label for="keymap-bg">Background</label>
+      <div class="control"><span class="pair"><input type="text" id="keymap-bg" data-setting="background" placeholder="None (a .png file)"><input type="file" id="keymap-bg-file" accept=".png,image/png" data-file-for="background" hidden><button type="button" data-pick="keymap-bg-file">…</button><button type="button" data-clear="background">✕</button></span></div>
+    </div>
+    <div class="row">
+      <label for="keymap-opacity">Icon opacity</label>
+      <div class="control"><span class="pair"><input type="range" id="keymap-opacity" min="0" max="100" step="5" data-setting="bg_opacity" data-default="100"><output data-output-for="keymap-opacity"></output></span></div>
+    </div>
+    <div class="row">
+      <label for="keymap-blend">Icon blend</label>
+      <div class="control"><select id="keymap-blend" data-setting="art_blend"><option value="">Auto</option><option value="normal">Normal</option><option value="screen">Screen (no black square)</option></select></div>
+    </div>
+    <div class="row">
+      <label>Death tint</label>
+      <div class="control"><span class="checkbox"><input type="checkbox" id="keymap-dead" data-setting="dead_tint" data-default="true"><span>Tint red while the player is dead</span></span></div>
+    </div>
+    <div class="row">
+      <label>See-through</label>
+      <div class="control"><span class="checkbox"><input type="checkbox" id="keymap-see-through" data-setting="see_through"><span>Let the page background show through</span></span></div>
+    </div>
+  </details>
+</section>
+
 
 <!-- State-mirroring toggle ----------------------------------------------------------------- -->
 <section data-action="com.cloudimperiumgames.stardeck.state-toggle" hidden>
@@ -1901,11 +2000,7 @@
     <label for="nav-image">Own icon</label>
     <div class="control"><span class="pair"><input type="text" id="nav-image" data-setting="nav_image" placeholder="None (a .png file)"><input type="file" id="nav-image-file" accept=".png,image/png" data-file-for="nav_image" hidden><button type="button" data-pick="nav-image-file">…</button><button type="button" data-clear="nav_image">✕</button></span></div>
   </div>
-  <div class="row">
-    <label>Lit colour</label>
-    <div class="control"><span data-colour data-setting="nav_color" data-default="role:accent"></span></div>
-  </div>
-  <p class="hint">Works only in StarDeck's own profiles.</p>
+
   <details class="group">
     <summary>Background &amp; death tint</summary>
     <div class="row">
@@ -2444,6 +2539,17 @@
   <p class="hint danger" id="global-passphrase-error" hidden></p>
   <p class="hint danger" id="global-passphrase-refused" hidden>Wrong or missing passphrase. Copy it from Options &gt; Comms in the game.</p>
   <p class="hint">Find it in the game under Options &gt; Comms.</p>
+</div>
+
+<!-- Keymap file (global) ----------------------------------------------------------------------------
+     On every inspector: the keymap file every Keymap button reads; the last one used is default. -->
+<div id="global-keymaps">
+  <p class="subhead">Keymaps</p>
+  <div class="row">
+    <label for="global-keymap-file">Keymap file</label>
+    <div class="control"><select id="global-keymap-file" data-global="keymap_file"></select></div>
+  </div>
+  <p class="hint" id="global-keymap-file-hint">The keymap file every Keymap button reads; the last one used is the default.</p>
 </div>
 
 <!-- Demo mode (global) -------------------------------------------------------------------------

@@ -28,6 +28,8 @@ pub enum IconStyle {
     Glyph,
     GlyphLabel,
     Label,
+    /// The state-toggle's switch face, drawn in its off position.
+    Switch,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -117,11 +119,12 @@ impl TriggerStyle {
             Some("glyph") => IconStyle::Glyph,
             Some("glyph_label") => IconStyle::GlyphLabel,
             Some("label") => IconStyle::Label,
+            Some("switch") => IconStyle::Switch,
             _ => IconStyle::Art,
         };
         let drawn = matches!(
             icon,
-            IconStyle::Glyph | IconStyle::GlyphLabel | IconStyle::Label
+            IconStyle::Glyph | IconStyle::GlyphLabel | IconStyle::Label | IconStyle::Switch
         );
         Self {
             icon,
@@ -145,7 +148,7 @@ impl TriggerStyle {
     pub fn is_drawn(&self) -> bool {
         matches!(
             self.icon,
-            IconStyle::Glyph | IconStyle::GlyphLabel | IconStyle::Label
+            IconStyle::Glyph | IconStyle::GlyphLabel | IconStyle::Label | IconStyle::Switch
         ) || self.border != Border::Off
     }
 }

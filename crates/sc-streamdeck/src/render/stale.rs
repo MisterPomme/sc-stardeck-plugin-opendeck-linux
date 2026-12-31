@@ -15,6 +15,8 @@ const DIM: f32 = 0.55;
 pub enum Veil {
     Stale,
     Offline,
+    /// A Keymap key whose action has no shortcut in the current keymap file.
+    Error,
 }
 
 impl Veil {
@@ -23,6 +25,7 @@ impl Veil {
         match self {
             Self::Stale => "STALE",
             Self::Offline => "OFFLINE",
+            Self::Error => "ERROR",
         }
     }
 
@@ -33,6 +36,7 @@ impl Veil {
             None => "",
             Some(Self::Stale) => "~stale",
             Some(Self::Offline) => "~offline",
+            Some(Self::Error) => "~error",
         }
     }
 }
@@ -41,7 +45,7 @@ pub fn apply(pixmap: &mut Pixmap, veil: Veil) -> Result<(), RenderError> {
     grey(pixmap);
 
     let mut badge = Svg::new();
-    band(&mut badge, veil.word(), BAR_TEXT);
+    band(&mut badge, veil.word(), if matches!(veil, Veil::Error) { "#ff4444" } else { BAR_TEXT });
     let tree = parse_svg(badge.finish().as_str())?;
     resvg::render(&tree, Transform::identity(), &mut pixmap.as_mut());
     Ok(())

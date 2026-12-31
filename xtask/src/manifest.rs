@@ -85,6 +85,16 @@ const KEY_TYPES: &[KeyType] = &[
         encoder: None,
     },
     KeyType {
+        id: "keymap",
+        name: "Keymap",
+        tooltip: "Fire a Star Citizen action, same options as Trigger Action.",
+        controller: Controller::Keypad,
+        states: SINGLE_SLOT,
+        multi_action: true,
+        show_title: true,
+        encoder: None,
+    },
+    KeyType {
         id: "state-toggle",
         name: "State Toggle",
         tooltip: "Fire an action and mirror the resulting ship state back onto the key.",
@@ -228,7 +238,7 @@ const KEY_TYPES: &[KeyType] = &[
     },
     KeyType {
         id: "encoder-master-mode",
-        name: "Master Mode",
+        name: "Master Mode (dial)",
         tooltip: "Turn right for NAV, left for SCM; push to cycle.",
         controller: Controller::Encoder,
         states: SINGLE_SLOT,
@@ -245,7 +255,7 @@ const KEY_TYPES: &[KeyType] = &[
     },
     KeyType {
         id: "encoder-instruments",
-        name: "Flight Instruments",
+        name: "Flight Instruments (dial)",
         tooltip: "Instruments and readouts on the dial display; turn to switch, or set the turn to act.",
         controller: Controller::Encoder,
         states: SINGLE_SLOT,
@@ -262,7 +272,7 @@ const KEY_TYPES: &[KeyType] = &[
     },
     KeyType {
         id: "encoder-navigation",
-        name: "Navigation",
+        name: "Navigation (dial)",
         tooltip: "Location and quantum travel on the dial display; turn for the other page, push for QT mode.",
         controller: Controller::Encoder,
         states: SINGLE_SLOT,
@@ -279,7 +289,7 @@ const KEY_TYPES: &[KeyType] = &[
     },
     KeyType {
         id: "encoder-game",
-        name: "Game",
+        name: "Game (dial)",
         tooltip: "The game session's state and its frame rate over time on the dial display; push for the other tab.",
         controller: Controller::Encoder,
         states: SINGLE_SLOT,
@@ -296,7 +306,7 @@ const KEY_TYPES: &[KeyType] = &[
     },
     KeyType {
         id: "encoder-mission",
-        name: "Mission",
+        name: "Mission (dial)",
         tooltip: "The contract you track and its current objective on the dial display; push for the other tab.",
         controller: Controller::Encoder,
         states: SINGLE_SLOT,
@@ -313,7 +323,7 @@ const KEY_TYPES: &[KeyType] = &[
     },
     KeyType {
         id: "encoder-pilot",
-        name: "Pilot",
+        name: "Pilot (dial)",
         tooltip: "Your name and CrimeStat, and the law where you are, on the dial display; push for the other tab.",
         controller: Controller::Encoder,
         states: SINGLE_SLOT,
@@ -330,7 +340,7 @@ const KEY_TYPES: &[KeyType] = &[
     },
     KeyType {
         id: "encoder-ship",
-        name: "Ship",
+        name: "Ship (dial)",
         tooltip: "Shields, hull, fuel, weapon preset and countermeasures of the ship you are seated in, on tabs.",
         controller: Controller::Encoder,
         states: SINGLE_SLOT,

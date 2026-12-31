@@ -164,6 +164,8 @@ function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, inRegist
     if (sectionMatched) {
       setStatus('');
     }
+    // The Keymap action lists the keymap files of the Game Directory once the link is open.
+    requestKeymapList();
   };
 
   websocket.onmessage = (message) => {
@@ -193,6 +195,9 @@ function handle(event) {
       // needs the same rescue an already-loaded one gets, or the picker blanks (`preserveBinding`).
       populateActionPicker(liveActions);
       applySettings();
+      // Entering a button's config refreshes the Keymap file list: files added or removed
+      // since the last open must show up without reopening the app.
+      requestKeymapList();
       break;
 
     // The plugin's answer to `propertyInspectorDidAppear`: the live ListTriggerableActions result
@@ -242,6 +247,14 @@ function onPluginMessage(payload) {
       globalSettings.game_root = payload.path;
       saveGlobalSettings();
     }
+    return;
+  }
+  if (payload.source === 'list_keymaps') {
+    fillKeymapFilePicker(payload.files || []);
+    return;
+  }
+  if (payload.source === 'read_keymap') {
+    fillKeymapActions(payload.entries || []);
     return;
   }
   if (payload.source === 'live' && payload.detected_game_root) {
@@ -387,6 +400,148 @@ function populateActionPicker(actions) {
   }
   for (const select of pickers) {
     fillActionPicker(select, actions);
+  }
+}
+
+// The Keymap file picker: one option per .xml found in the Game Directory's mappings folder.
+// The value stays the full path (that is what the setting stores); the label is the file name.
+function fillKeymapFilePicker(files) {
+  const select = document.getElementById('global-keymap-file');
+  const hint = document.getElementById('global-keymap-file-hint');
+  if (!select) return;
+  const current = select.value || (globalSettings && globalSettings.keymap_file) || '';
+  select.textContent = '';
+  select.appendChild(option('', 'Choose a keymap file…'));
+  for (const file of files) {
+    const name = file.split('/').pop();
+    select.appendChild(option(file, name));
+  }
+  if (current && files.includes(current)) {
+    select.value = current;
+  }
+  if (hint) {
+    hint.textContent = files.length
+      ? files.length + ' keymap files from the Game Directory.'
+      : 'No keymap files found; set the Game Directory in the global settings.';
+  }
+  // A remembered file stays selected; otherwise read nothing until one is chosen.
+  if (select.value) {
+    send({
+      event: 'sendToPlugin',
+      action: actionUuid,
+      context: piUuid,
+      payload: { read_keymap: select.value },
+    });
+  }
+}
+
+// The Keymap action's Action list: one option per keyboard binding of the keymap file,
+// labelled `name (shortcut)` with the name resolved through global.ini when present,
+// grouped by the section (Category) it belongs to. Only bindings that belong to a
+// map or action group are listed.
+// The shortcut of each action of the last keymap read, so choosing one can store it for the press.
+let keymapShortcuts = new Map();
+/// The translated label of each action, so the key can name itself after its binding.
+let keymapLabels = new Map();
+/// The action whose label was last written into the Label field, to avoid clobbering edits.
+let lastPrefill = null;
+
+/// Asks the plugin for the keymap files of the Game Directory; a no-op for other actions.
+function requestKeymapList() {
+  const section = currentSection();
+  if (!section || !section.dataset.action.toLowerCase().endsWith('keymap')) return;
+  send({
+    event: 'sendToPlugin',
+    action: actionUuid,
+    context: piUuid,
+    payload: { list_keymaps: true },
+  });
+}
+
+// The sorted, de-duplicated rows of the last keymap read; the search box filters this list.
+let keymapEntries = [];
+
+function fillKeymapActions(entries) {
+  const select = document.getElementById('keymap-action');
+  if (!select) return;
+  const seen = new Set();
+  keymapEntries = entries
+    .filter((entry) => {
+      const key = entry.action + '|' + entry.shortcut;
+      if (!entry.map || !entry.action || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => (a.section + a.action).localeCompare(b.section + b.action));
+  keymapShortcuts.clear();
+  keymapLabels.clear();
+  for (const entry of keymapEntries) {
+    keymapShortcuts.set(entry.action, entry.shortcut);
+    // Only a translated name may prefill the Label field or name the button.
+    if (entry.translated && entry.label && entry.label !== entry.action) {
+      keymapLabels.set(entry.action, entry.label);
+    }
+  }
+  renderKeymapActions();
+}
+
+/// Rebuilds the Action select from the stored rows, narrowed by the search box.
+function renderKeymapActions() {
+  const select = document.getElementById('keymap-action');
+  const hint = document.getElementById('keymap-action-hint');
+  if (!select) return;
+  const query = (document.getElementById('keymap-search')?.value || '').trim().toLowerCase();
+  let current = select.value || (settings && settings.action_name) || '';
+  select.textContent = '';
+  // A fresh button starts with an empty box: the user picks the action.
+  select.appendChild(option('', 'Choose an action…'));
+  let group = null;
+  let groupName = null;
+  let shown = 0;
+  let lastShown = '';
+  for (const entry of keymapEntries) {
+    if (query) {
+      const hay = `${entry.label || entry.action} ${entry.action} ${entry.shortcut} ${entry.section || entry.map}`.toLowerCase();
+      if (!hay.includes(query)) continue;
+    }
+    shown++;
+    lastShown = entry.action;
+    const section = entry.section || entry.map;
+    if (section !== groupName) {
+      groupName = section;
+      group = document.createElement('optgroup');
+      group.label = groupName;
+      select.appendChild(group);
+    }
+    group.appendChild(option(entry.action, `${entry.label || entry.action} (${entry.shortcut})`));
+  }
+  // A filter never selects: it narrows the list and leaves the box empty so the
+  // user picks the action themselves.
+  if (query) {
+    select.value = '';
+  }
+  if (current && keymapEntries.some((entry) => entry.action === current)) {
+    select.value = current;
+    // Show the default label in the field so clearing it is possible: an empty field
+    // with no stored label_text is exactly the "translated name" default. Follow the
+    // selection even when filtering narrows it to one action.
+    const field = document.getElementById('keymap-label-text');
+    if (field && settings.label_text === undefined && keymapLabels.has(current) && lastPrefill !== current) {
+      field.value = keymapLabels.get(current);
+      lastPrefill = current;
+    }
+    // A key saved before the shortcut was stored has none: fill it from the list now.
+    if (!settings.keymap_shortcut && keymapShortcuts.has(current)) {
+      settings.keymap_shortcut = keymapShortcuts.get(current);
+      saveSettings();
+    }
+  }
+  if (hint) {
+    hint.textContent = query
+      ? shown + (shown === 1 ? ' action' : ' actions') + ' match "' + query + '".'
+      : keymapEntries.length
+        ? keymapEntries.length + ' actions from the keymap file.'
+        : 'No keyboard actions in this file.';
   }
 }
 
@@ -640,7 +795,14 @@ function readInput(input) {
     return Number(input.value);
   }
   const value = typeof input.value === 'string' ? input.value.trim() : input.value;
-  if (value === '' && input.dataset.setting !== 'action_name' && input.dataset.setting !== 'field_id') {
+  // label_text keeps an empty value: clearing the field must blank the button,
+  // which only a present-but-empty key can express.
+  if (
+    value === '' &&
+    input.dataset.setting !== 'action_name' &&
+    input.dataset.setting !== 'field_id' &&
+    input.dataset.setting !== 'label_text'
+  ) {
     return undefined;
   }
   if (input.dataset.type === 'bool') {
@@ -1034,6 +1196,46 @@ function bindGlobals() {
   }
 
   const install = document.getElementById('install-profiles');
+  const keymapFile = document.getElementById('global-keymap-file');
+  const readKeymap = () => {
+    if (keymapFile && keymapFile.value) {
+      send({
+        event: 'sendToPlugin',
+        action: actionUuid,
+        context: piUuid,
+        payload: { read_keymap: keymapFile.value },
+      });
+    }
+  };
+  if (keymapFile) {
+    // The global file is the remembered default; changing it re-reads the action list.
+    keymapFile.addEventListener('change', () => {
+      saveGlobalSettings();
+      readKeymap();
+    });
+  }
+  const keymapAction = document.getElementById('keymap-action');
+  const keymapLabel = document.getElementById('keymap-label-text');
+  if (keymapLabel) {
+    // A hand-typed label overrides the translated name on the key face; saving the
+    // settings is what makes an already placed button pick the new title up.
+    keymapLabel.addEventListener('input', () => saveSettings());
+  }
+  const keymapSearch = document.getElementById('keymap-search');
+  if (keymapSearch) {
+    keymapSearch.addEventListener('input', renderKeymapActions);
+  }
+  if (keymapAction) {
+    keymapAction.addEventListener('change', () => {
+      settings.keymap_shortcut = keymapShortcuts.get(keymapAction.value) || '';
+      saveSettings();
+      // Keep the field in sync with the new default until a label is stored.
+      const field = document.getElementById('keymap-label-text');
+      if (field && settings.label_text === undefined) {
+        field.value = keymapLabels.get(keymapAction.value) || '';
+      }
+    });
+  }
   const browse = document.getElementById('browse-game-root');
   if (browse) {
     browse.addEventListener('click', () => {

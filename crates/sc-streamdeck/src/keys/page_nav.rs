@@ -235,8 +235,10 @@ fn draw(
     let theme = Theme::current();
     let background = face.background.as_deref().and_then(art::load_background);
     let (ink, fill) = if picture.active {
+        // The lit colour carries the tab's ink and its pale fill, so changing it is
+        // visible on the lit button itself.
         (
-            theme.get(Role::Face),
+            picture.accent,
             Some(picture.accent.mix(Rgb(0xff, 0xff, 0xff), 0.55)),
         )
     } else {
@@ -501,3 +503,4 @@ mod tests {
         assert!(top > 21.0 && bottom < 124.5, "{top} {bottom}");
     }
 }
+

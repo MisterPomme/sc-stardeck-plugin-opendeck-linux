@@ -100,7 +100,19 @@ pub fn render(
     let face = Face::from_settings(&key.settings, ctx.dead, FaceKind::Art);
     let custom = crate::style::text(&key.settings, face_keys::ICON_IMAGE);
     let press = press.filter(|_| !style.uses_app_check());
-    let veil = ctx.veil();
+    let mut veil = ctx.veil();
+    // A Keymap key whose action has no shortcut in the current keymap file is an error.
+    if key.uuid == crate::keys::KEYMAP
+        && key
+            .settings
+            .get("keymap_shortcut")
+            .and_then(serde_json::Value::as_str)
+            .map(str::trim)
+            .unwrap_or("")
+            .is_empty()
+    {
+        veil = Some(Veil::Error);
+    }
     let composite = style.is_drawn()
         || face.needs_compositing()
         || press.is_some()
@@ -119,42 +131,132 @@ pub fn render(
             });
         }
         let path = icon_path(action)?;
-        let digest = format!("{COMPOSITED}art:{path}");
-        if already_showing(&digest) {
-            return None;
+        // A missing fallback file makes OpenDeck raise its exclamation alert; draw
+        // the composited face instead of pointing at a file that is not there.
+        if art::load(&path).is_some() {
+            let digest = format!("{COMPOSITED}art:{path}");
+            if already_showing(&digest) {
+                return None;
+            }
+            // OpenDeck cannot load a bare relative path (it raises its exclamation
+            // alert), so the icon travels as inline base64.
+            let bytes = std::fs::read(&path).unwrap_or_default();
+            let encoded =
+                base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &bytes);
+            return Some(KeyUpdate::new(
+                DrainClass::Gauge,
+                digest,
+                vec![Outbound::set_image(
+                    context,
+                    ImageSource::png_base64(&encoded),
+                )],
+            ));
         }
-        return Some(KeyUpdate::new(
-            DrainClass::Gauge,
-            digest,
-            vec![Outbound::set_image(context, ImageSource::Path(path))],
-        ));
     }
 
     let path = custom.map_or_else(|| icon_path(action), |custom| Some(custom.to_owned()));
-    let label = crate::style::text(&key.settings, crate::render::gauge::keys::LABEL_TEXT)
-        .or_else(|| asset(action).map(|asset| asset.label))
-        .unwrap_or(action);
+    let label = match crate::style::text(&key.settings, crate::render::gauge::keys::LABEL_TEXT) {
+        Some(text) => text.to_owned(),
+        // A stored-but-empty label_text means "no label": the face must not fall
+        // back to the action's own name in that case.
+        None if key.settings.get(crate::render::gauge::keys::LABEL_TEXT).is_some() => String::new(),
+        // A Keymap key draws its translated default on the face (cached in the key's
+        // settings) so the offline veil greys it like every other label.
+        None if key.uuid == crate::keys::KEYMAP => key
+            .settings
+            .get("keymap_default_label")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+        None => asset(action).map(|asset| asset.label).unwrap_or(action).to_owned(),
+    };
+    // Offline, every Keymap face label takes one fixed grey so the switch and the
+    // plain trigger lands on exactly the same shade as the other greyed buttons.
+    // Only the grey veils (offline/stale) fall back; the red Error veil keeps the
+    // switch face so a missing shortcut does not kill the look.
+    let offline_label = matches!(veil, Some(Veil::Offline) | Some(Veil::Stale))
+        .then(|| crate::style::Rgb(0x64, 0x64, 0x64));
     let digest = format!(
-        "{COMPOSITED}{}\u{1f}{label}\u{1f}{:x}\u{1f}{}\u{1f}{}{}",
+        "{COMPOSITED}{}\u{1f}{label}\u{1f}{:x}\u{1f}{}\u{1f}{}{}{}{}{}",
         path.as_deref().unwrap_or(""),
         crate::style::hash_of(&style),
         face.digest(),
         press.map_or_else(String::new, |frame| frame.to_string()),
-        Veil::digest(veil)
+        Veil::digest(veil),
+        // The switch face's plate varies with switch_look; without it a look change
+        // would leave the old picture on the key.
+        if style.icon == IconStyle::Switch {
+            crate::style::text(&key.settings, crate::render::toggle::keys::SWITCH_LOOK)
+                .unwrap_or("")
+        } else {
+            ""
+        },
+        // The offline label colour changes the face; without this a key already
+        // showing would keep its pre-fix picture.
+        offline_label.is_some(),
+        // Bumped whenever the switch face's look changes without a settings change.
+        if style.icon == IconStyle::Switch { "sw2" } else { "" }
     );
     if already_showing(&digest) {
         return None;
     }
     let icon = path.as_deref().and_then(art::load_background);
-    let image = TriggerFace {
-        label,
-        style,
-        face: &face,
-        press,
-        veil,
+    let mut style = style;
+    if let Some(colour) = offline_label {
+        style.color = colour;
     }
-    .compose(icon.as_deref())
-    .ok()?;
+    // Offline the switch face comes out light while every other face greys; until
+    // that is untangled, an offline Keymap switch falls back to the plain face with
+    // its label, so the greyed label matches the other buttons exactly.
+    let image = if style.icon == IconStyle::Switch {
+        // The state-toggle's switch face, held in its off position.
+        let mut toggle_style = crate::render::toggle::ToggleStyle::from_settings(&key.settings);
+        toggle_style.look = crate::render::toggle::ToggleLook::Switch;
+        // The switch plate only draws its label when label_show is on; a Keymap or
+        // Trigger key has no such setting, so the face label is always allowed.
+        toggle_style.label_show = true;
+        // The switch frame's dark border reads as an extra black ring on a Keymap key.
+        toggle_style.border = crate::render::toggle::Border::Off;
+        // The plate only puts its label on the spot for a non-Button panel; force
+        // the bottom spot so a Keymap switch always shows its label under the lever.
+        toggle_style.label_pos = Some(crate::render::gauge::LabelPos::Bottom);
+        if let Some(colour) = offline_label {
+            toggle_style.label_color = colour;
+        }
+        crate::render::toggle::Toggle {
+            header: "",
+            positions: None,
+            label: &label,
+            word: "",
+            lit: crate::render::toggle::Lit::Off,
+            style: toggle_style,
+            face: &face,
+            step: 0,
+            reverse: false,
+            veil,
+            press: press.map(|frame| (style.effect, frame)),
+            trace: None,
+        }
+        .compose(icon.as_deref())
+        .ok()?
+    } else {
+        TriggerFace {
+            label: &label,
+            style,
+            face: &face,
+            press,
+            veil,
+        }
+        .compose(icon.as_deref())
+        .ok()?
+    };
+    if std::env::var_os("STARDECK_FACE_DEBUG").is_some() {
+        if let sd_protocol::ImageSource::Base64(data) = &image {
+            let safe = context.replace('.', "_");
+            let _ = std::fs::write(format!("/tmp/opencode/face-{safe}.b64"), data);
+            let _ = std::fs::write(format!("/tmp/opencode/face-{safe}.label"), label);
+        }
+    }
     Some(KeyUpdate::new(
         DrainClass::Gauge,
         digest,
@@ -1409,5 +1511,123 @@ mod tests {
             decayed(MAX_WINDOW, Duration::from_secs(60 * 60 * 24 * 7)),
             DEFAULT_WINDOW
         );
+    }
+}
+
+#[cfg(test)]
+mod offline_label_test {
+    use super::*;
+    use crate::keys::KeyInstance;
+    use crate::tick::{FlashPhase, RenderContext};
+    use sd_protocol::ImageSource;
+
+    /// The Keymap face label must grey under the OFFLINE veil like every other label.
+    #[test]
+    fn keymap_switch_label_greys_offline() {
+        let settings = serde_json::json!({
+            "action_name": "v_port_lock",
+            "icon_style": "switch",
+            "keymap_default_label": "Ports Lock",
+        });
+        let key = KeyInstance::new(crate::keys::KEYMAP, "dev", settings);
+        let ctx = RenderContext {
+            frame: None,
+            phase: FlashPhase { major: false, minor: false },
+            stale: false,
+            live: false,
+            dead: false,
+            tick: 0,
+            must_draw: false,
+        };
+        let update = trigger_render(
+            &key,
+            &ctx,
+        );
+        let image = update
+            .and_then(|update| update.commands.into_iter().find_map(|command| match command {
+                Outbound::SetImage { payload, .. } => Some(payload.image),
+                _ => None,
+            }))
+            .expect("an image");
+        let png = match image {
+            ImageSource::Base64(data) => data,
+            other => panic!("expected png, got {other:?}"),
+        };
+        let png = png.strip_prefix("data:image/png;base64,").unwrap_or(&png);
+        let bytes =
+            base64::Engine::decode(&base64::engine::general_purpose::STANDARD, png).expect("b64");
+        let pixmap = tiny_skia::Pixmap::decode_png(&bytes).expect("decode");
+        let whitest = (0..pixmap.height())
+            .flat_map(|y| (0..pixmap.width()).map(move |x| (x, y)))
+            .filter_map(|(x, y)| pixmap.pixel(x, y))
+            .map(|p| (p.red() as u32 + p.green() as u32 + p.blue() as u32) / 3)
+            .max()
+            .unwrap_or(0);
+        assert!(whitest < 200, "label stayed white: {whitest}");
+    }
+
+    fn trigger_render(
+        key: &KeyInstance,
+        ctx: &RenderContext<'_>,
+    ) -> Option<KeyUpdate> {
+        super::render(
+            "dev",
+            key,
+            ctx,
+            None,
+            || true,
+            |_| false,
+        )
+    }
+}
+
+#[cfg(test)]
+mod switch_look_test {
+    use super::*;
+    use crate::keys::KeyInstance;
+    use crate::tick::{FlashPhase, RenderContext};
+    use sd_protocol::ImageSource;
+
+    fn face(look: &str) -> Vec<u8> {
+        let settings = serde_json::json!({
+            "action_name": "v_x",
+            "icon_style": "switch",
+            "label_text": "X",
+            "switch_look": look,
+        });
+        let key = KeyInstance::new(crate::keys::KEYMAP, "dev", settings);
+        let ctx = RenderContext {
+            frame: None,
+            phase: FlashPhase { major: false, minor: false },
+            stale: false,
+            live: true,
+            dead: false,
+            tick: 0,
+            must_draw: false,
+        };
+        let update = super::render("dev", &key, &ctx, None, || true, |_| false).expect("image");
+        let image = update
+            .commands
+            .into_iter()
+            .find_map(|c| match c {
+                Outbound::SetImage { payload, .. } => Some(payload.image),
+                _ => None,
+            })
+            .expect("set image");
+        match image {
+            ImageSource::Base64(data) => {
+                let data = data.strip_prefix("data:image/png;base64,").unwrap_or(&data);
+                base64::Engine::decode(&base64::engine::general_purpose::STANDARD, data).unwrap()
+            }
+            _ => panic!("png"),
+        }
+    }
+
+    /// Each switch_look must give its own face online.
+    #[test]
+    fn switch_looks_differ_online() {
+        let a=face("slide"); let b=face("lever"); let d=a.iter().zip(b.iter()).position(|(x,y)| x!=y); eprintln!("len={} diff={:?}", a.len(), d);
+        assert_ne!(face("slide"), face("lever"));
+        assert_ne!(face("rocker"), face("indicator"));
     }
 }

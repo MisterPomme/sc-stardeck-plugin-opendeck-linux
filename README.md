@@ -57,6 +57,38 @@ data for 5s), and a red tint while your character is dead.
 
 Only the profile of the MK2 version has been tested, I do not have any others.
 
+## The Keymap action
+
+The Keymap button fires one game keyboard shortcut. Everything it shows comes
+from the game's own files, read at runtime:
+
+- **Action list**: the keymap file picked in *Global Plugin Settings → Keymaps*
+  (one `layout_*_exported.xml` per profile in `<game>/user/client/0/controls/mappings/`),
+  grouped by section, labelled `name (SHORTCUT)`. Actions without a translation
+  and blocks with a broken header are hidden.
+- **Names and sections**: `global.ini` (English localization) extracted beside
+  the keymap; a key whose action the translations do not name gets no title.
+- **Factory fallback**: `defaultProfile_LIVE.xml` (or `…_PTU.xml`) in the same
+  folder supplies bindings the chosen file does not mention.
+- **Press**: sends the shortcut stored with the action; a key whose action has
+  no shortcut in the current file shows the red ERROR band.
+
+### Getting those files out of the game
+
+The game ships them inside `Data.p4k` (ZIP64, AES, zstd). Two scripts in
+`scripts/` do the work, caching the tools in `~/.cache/sc-stardeck-tools`:
+
+- `scripts/extract-game-files.sh [MAPPINGS_DIR] [GAME_ROOT]` — extracts
+  `defaultProfile.xml` and `global.ini` into the mappings folder.
+- `scripts/fetch-default-profile.sh [OUTPUT.xml] [GAME_ROOT]` — same profile
+  extraction with a community-copy fallback.
+
+Both ask for the game directory (the StarCitizen **LIVE** or **PTU** folder)
+when it is not given on a terminal, so the channel is never guessed; the
+output file is named after the channel (`defaultProfile_LIVE.xml` /
+`defaultProfile_PTU.xml`). `unp4k` decrypts and decodes the entry,
+`unforge.cli` converts the CryXML binary to text.
+
 ## Profiles and automatic page switching
 
 OpenDeck ignores Elgato's pages, so this fork turns each deck page and each folder into its own

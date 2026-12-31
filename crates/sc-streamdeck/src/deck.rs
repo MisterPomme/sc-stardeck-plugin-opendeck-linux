@@ -189,6 +189,39 @@ pub struct Plugin {
     schemas: Schemas,
 }
 
+/// The shortcut of `action` in `file`, falling back to the factory profile; empty when
+/// the action has no keyboard binding there.
+fn keymap_shortcut_for(file: &str, action: &str) -> String {
+    if file.is_empty() || action.is_empty() {
+        return String::new();
+    }
+    let mut entries = crate::keymap::read(file);
+    if !entries.iter().any(|entry| entry["action"].as_str() == Some(action)) {
+        if let Some(dir) = std::path::Path::new(file).parent() {
+            let default = default_profile_in(dir);
+            if default.is_file() {
+                entries.extend(crate::keymap::read(default.to_str().unwrap_or_default()));
+            }
+        }
+    }
+    entries
+        .into_iter()
+        .find(|entry| entry["action"].as_str() == Some(action))
+        .and_then(|entry| entry["shortcut"].as_str().map(str::to_owned))
+        .unwrap_or_default()
+}
+
+/// The factory profile in `dir`, whichever channel it was extracted for.
+fn default_profile_in(dir: &std::path::Path) -> std::path::PathBuf {
+    for name in ["defaultProfile_LIVE.xml", "defaultProfile_PTU.xml"] {
+        let path = dir.join(name);
+        if path.is_file() {
+            return path;
+        }
+    }
+    dir.join("defaultProfile_LIVE.xml")
+}
+
 impl Plugin {
     pub fn new(args: PluginArgs, deck: DeckHandle) -> Self {
         let settings = GlobalSettings::default();
@@ -530,6 +563,79 @@ impl Plugin {
             });
             return;
         }
+        // The inspector names the key after the binding it picked.
+        // set_keymap_title is ignored on purpose: the Keymap label lives on the face
+        // (greyed by the veil), and a tile title would stay white when offline.
+        if payload
+            .get("list_keymaps")
+            .and_then(serde_json::Value::as_bool)
+            == Some(true)
+        {
+            // The keymap files live in <root>/user/client/0/controls/mappings. The root is the
+            // saved Game directory; when it is empty or gone, fall back to the last detected
+            // game root.
+            let configured = self.settings.game_root.trim();
+            let root = if !configured.is_empty() {
+                Some(std::path::PathBuf::from(configured))
+            } else {
+                game_install::roots().first().cloned()
+            };
+            let mut files = Vec::new();
+            if let Some(root) = root {
+                let dir = root.join("user/client/0/controls/mappings");
+                if let Ok(entries) = std::fs::read_dir(&dir) {
+                    for entry in entries.flatten() {
+                        let path = entry.path();
+                        // Only the player's exported layouts: the factory profile and the
+                        // generated helper file are not selectable keymaps.
+                        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+                        if path.extension().and_then(|ext| ext.to_str()) == Some("xml")
+                            && name.starts_with("layout_")
+                            && name.ends_with("_exported.xml")
+                        {
+                            files.push(path.to_string_lossy().into_owned());
+                        }
+                    }
+                }
+                files.sort();
+            }
+            let _ = self.deck.send(Outbound::SendToPropertyInspector {
+                action: String::new(),
+                context: context.to_owned(),
+                payload: serde_json::json!({ "source": "list_keymaps", "files": files }),
+            });
+            return;
+        }
+        if let Some(path) = payload.get("read_keymap").and_then(serde_json::Value::as_str) {
+            let mut entries = crate::keymap::read(path);
+            // An exported layout only stores the bindings the player changed: every action
+            // it does not mention falls back to its factory value in defaultProfile_LIVE.xml.
+            if let Some(dir) = std::path::Path::new(path).parent() {
+                let default = default_profile_in(dir);
+                if default.is_file() {
+                    let seen: std::collections::HashSet<String> = entries
+                        .iter()
+                        .filter_map(|entry| entry["action"].as_str().map(str::to_owned))
+                        .collect();
+                    entries.extend(
+                        crate::keymap::read(default.to_str().unwrap_or_default())
+                            .into_iter()
+                            .filter(|entry| {
+                                entry["action"]
+                                    .as_str()
+                                    .map(|action| !seen.contains(action))
+                                    .unwrap_or(false)
+                            }),
+                    );
+                }
+            }
+            let _ = self.deck.send(Outbound::SendToPropertyInspector {
+                action: String::new(),
+                context: context.to_owned(),
+                payload: serde_json::json!({ "source": "read_keymap", "path": path, "entries": entries }),
+            });
+            return;
+        }
         if payload
             .get("install_profiles")
             .and_then(serde_json::Value::as_bool)
@@ -641,6 +747,16 @@ impl Plugin {
             Inbound::DidReceiveSettings(update) => {
                 if let Some(key) = self.keys.get_mut(&update.context) {
                     key.settings = update.payload.settings;
+                    // A Keymap key renames itself when its settings change: the default
+                    // face label follows the new file, and the tile title stays empty so
+                    // the veil can grey the label like every other button.
+                    if key.uuid == crate::keys::KEYMAP {
+                        let default =
+                            Self::keymap_title(&key.settings, &self.settings.keymap_file)
+                                .unwrap_or_default();
+                        key.settings["keymap_default_label"] = serde_json::json!(default);
+                        self.deck.clear_title(&update.context);
+                    }
                 }
             }
             Inbound::DidReceiveGlobalSettings(global) => {
@@ -889,17 +1005,56 @@ impl Plugin {
         }
     }
 
+    /// Translated label of the binding a Keymap key points at, for its default title.
+    /// A hand-typed label_text wins over the translated name, like other action kinds.
+    fn keymap_title(settings: &Settings, file: &str) -> Option<String> {
+        // A stored label_text is drawn on the face itself: the title must stay empty
+        // or the same word shows twice (face + tile text). Only a missing key falls
+        // back to the translated action name as the title.
+        if settings.get("label_text").is_some() {
+            return None;
+        }
+        let action = settings.get("action_name")?.as_str()?;
+        if file.is_empty() {
+            return None;
+        }
+        let mut entries = crate::keymap::read(file);
+        if !entries.iter().any(|entry| entry["action"].as_str() == Some(action)) {
+            if let Some(dir) = std::path::Path::new(file).parent() {
+                let default = default_profile_in(dir);
+                if default.is_file() {
+                    entries.extend(crate::keymap::read(default.to_str().unwrap_or_default()));
+                }
+            }
+        }
+        entries
+            .into_iter()
+            .find(|entry| entry["action"].as_str() == Some(action))
+            // An action the translations do not name gets no title at all: the raw
+            // game name must never end up on the button.
+            .filter(|entry| entry["translated"].as_bool() == Some(true))
+            .map(|entry| entry["label"].as_str().unwrap_or_default().to_owned())
+    }
+
     fn on_will_appear(
         &mut self,
         action_uuid: &str,
         context: &str,
         device: &str,
-        settings: Settings,
+        mut settings: Settings,
     ) {
         if let Some(switch) = self.install.appeared(device, tokio::time::Instant::now()) {
             self.send_switch(&switch);
         }
         let placed = crate::profiles::placed_page(&settings);
+        // A Keymap key labels itself with the translated name of its binding, drawn on
+        // the face so the offline veil greys it; the tile title stays empty.
+        if action_uuid == crate::keys::KEYMAP {
+            let default =
+                Self::keymap_title(&settings, &self.settings.keymap_file).unwrap_or_default();
+            settings["keymap_default_label"] = serde_json::json!(default);
+            self.deck.clear_title(context);
+        }
         let key = KeyInstance::new(action_uuid, device, settings);
         if !key.kind.is_implemented() {
             self.deck.logger().warn(format!(
@@ -1138,6 +1293,7 @@ impl Plugin {
         let source_before = self.passphrase_source();
         let first = !self.settings_received;
         let from_game_before = self.settings.passphrase_from_game;
+        let keymap_before = self.settings.keymap_file.clone();
         let (settings, complaints) = GlobalSettings::parse(payload);
         for complaint in complaints {
             self.deck.logger().warn(complaint);
@@ -1156,6 +1312,38 @@ impl Plugin {
         if crate::style::Theme::install(settings.theme) {
             self.outbox.invalidate_all();
             self.deck.logger().info("theme changed");
+        }
+
+        // A new keymap file rebinds every Keymap key: each key's shortcut follows its
+        // action in the new file, and a key whose action has none shows the error veil.
+        if settings.keymap_file != keymap_before {
+            for (context, key) in self.keys.iter_mut() {
+                if key.uuid != crate::keys::KEYMAP {
+                    continue;
+                }
+                // An empty global file means "nothing chosen yet": keep each key's
+                // last shortcut instead of clearing it, so no key flips to ERROR.
+                let shortcut = if settings.keymap_file.is_empty() {
+                    key.settings
+                        .get("keymap_shortcut")
+                        .and_then(serde_json::Value::as_str)
+                        .unwrap_or_default()
+                        .to_owned()
+                } else {
+                    keymap_shortcut_for(
+                        &settings.keymap_file,
+                        key.settings
+                            .get("action_name")
+                            .and_then(serde_json::Value::as_str)
+                            .unwrap_or_default(),
+                    )
+                };
+                key.settings["keymap_shortcut"] = serde_json::json!(shortcut);
+                // Already placed buttons re-take their default face label from the new file.
+                let default =
+                    Self::keymap_title(&key.settings, &settings.keymap_file).unwrap_or_default();
+                key.settings["keymap_default_label"] = serde_json::json!(default);
+            }
         }
 
         if settings.demo_mode.is_on() != self.demo.is_some() {
@@ -1298,6 +1486,17 @@ impl Plugin {
             PressSettings::from_settings(settings).action()
         } else {
             PressAction::Nothing
+        };
+        // A Keymap key sends the shortcut of its binding, not a telemetry action.
+        let press = if let Some(shortcut) =
+            settings.get("keymap_shortcut").and_then(serde_json::Value::as_str)
+        {
+            match crate::press::Shortcut::parse(shortcut) {
+                Ok(shortcut) => PressAction::Keys(shortcut),
+                Err(error) => PressAction::Invalid(error),
+            }
+        } else {
+            press
         };
 
         if self.demo.is_some()

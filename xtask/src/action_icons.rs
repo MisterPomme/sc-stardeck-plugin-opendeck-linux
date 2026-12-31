@@ -24,11 +24,17 @@ const INSTRUMENT: &str =
 const MODE: &str = r#"<path d="M10 3L17 7L10 11L3 7Z"/><path d="M3 10.5L10 14.5L17 10.5"/>"#;
 
 /// Each manifest action's icon.
-const ICONS: [(&str, Art); 22] = [
+const ICONS: [(&str, Art); 23] = [
     (
         "trigger",
         Art::Drawn(
             r#"<rect x="3" y="3" width="14" height="14" rx="3"/><circle cx="10" cy="10" r="3" fill="white" stroke="none"/>"#,
+        ),
+    ),
+    (
+        "keymap",
+        Art::Drawn(
+            r#"<rect x="2" y="5" width="16" height="10" rx="2"/><path d="M5 8.5h2M9 8.5h2M13 8.5h2M5 11.5h2M9 11.5h6"/>"#,
         ),
     ),
     (

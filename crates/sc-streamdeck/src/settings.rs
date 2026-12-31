@@ -247,6 +247,8 @@ pub struct GlobalSettings {
     pub profile_on_launch: bool,
     pub passphrase_from_game: bool,
     pub game_root: String,
+    /// Last keymap file picked in the inspector; the default for every Keymap key.
+    pub keymap_file: String,
     pub installed_decks: std::collections::BTreeSet<String>,
 }
 
@@ -270,6 +272,7 @@ impl Default for GlobalSettings {
             profile_on_launch: true,
             passphrase_from_game: true,
             game_root: String::new(),
+            keymap_file: String::new(),
             installed_decks: std::collections::BTreeSet::new(),
         }
     }
@@ -335,6 +338,13 @@ impl GlobalSettings {
             match value.as_str() {
                 Some(root) => parsed.game_root = root.to_owned(),
                 None => complaints.push(format!("{GAME_ROOT} {value} is not a string")),
+            }
+        }
+
+        if let Some(value) = object.get("keymap_file") {
+            match value.as_str() {
+                Some(file) => parsed.keymap_file = file.to_owned(),
+                None => complaints.push(format!("keymap_file {value} is not a string")),
             }
         }
 
@@ -854,6 +864,44 @@ pub const ACTION_SETTINGS: &[ActionSettings] = &[
                 name: ACTION_NAME,
                 sample: r#""v_lights""#,
                 read: Some(reads_action_name),
+            },
+            SettingKey {
+                name: HOLD_TO_CONFIRM,
+                sample: "true",
+                read: Some(reads_hold_to_confirm),
+            },
+            art_face!(BACKGROUND, r#""imgs/bg/hangar.png""#),
+            art_face!(BG_OPACITY, "40"),
+            art_face!(ART_BLEND, r#""screen""#),
+            art_face!(DEAD_TINT, "false"),
+            art_face!(SEE_THROUGH, "true"),
+            trigger!(trigger_keys::ICON_STYLE, r#""glyph""#),
+            trigger!(trigger_keys::ICON_IMAGE, r#""imgs/custom/lights.png""#),
+            trigger!(trigger_keys::ICON_COLOR, r##""#00ff00""##),
+            trigger!(trigger_keys::PRESS_EFFECT, r#""ripple""#),
+            look_setting!(charge_of, crate::keys::trigger::PRESS_HOLD, r#""held""#),
+            trigger!(toggle_keys::BORDER, r#""glow""#),
+            trigger!(gauge_keys::LABEL_TEXT, r#""LANDING""#),
+            trigger!(gauge_keys::LABEL_SIZE, r#""l""#),
+        ],
+    },
+    ActionSettings {
+        action: crate::keys::KEYMAP,
+        keys: &[
+            SettingKey {
+                name: ACTION_NAME,
+                sample: r#""v_lights""#,
+                read: Some(reads_action_name),
+            },
+            SettingKey {
+                name: "keymap_file",
+                sample: r#""mappings/profile.xml""#,
+                read: None,
+            },
+            SettingKey {
+                name: "keymap_shortcut",
+                sample: r#""Alt+Y""#,
+                read: None,
             },
             SettingKey {
                 name: HOLD_TO_CONFIRM,
