@@ -24,11 +24,14 @@ sudo chmod 755 /usr/bin/opendeck
 mkdir -p "$HOME/.local/share/icons"
 cp "$SRC/src-tauri/icons/icon.png" "$HOME/.local/share/icons/opendeck-stardeck.png"
 
+# The file is named opendeck.desktop so the Wayland app_id matches it and the
+# window switcher picks the icon up.
 mkdir -p "$HOME/.local/share/applications"
-cat >"$HOME/.local/share/applications/opendeck-stardeck.desktop" <<EOF
+rm -f "$HOME/.local/share/applications/opendeck-stardeck.desktop"
+cat >"$HOME/.local/share/applications/opendeck.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=OpenDeck (StarDeck patched)
+Name=OpenDeck
 Comment=OpenDeck with the StarDeck switchProfile patch
 Exec=/usr/bin/opendeck
 Icon=$HOME/.local/share/icons/opendeck-stardeck.png
