@@ -174,7 +174,7 @@ fn attr<'a>(rest: &'a str, name: &str) -> Option<&'a str> {
     Some(&rest[start..end])
 }
 
-/// `kb1_lshift+g` or `ralt+y` → `Shift+G` / `Alt+Y`; anything with no pressable key → `None`.
+/// `kb1_lshift+g` or `ralt+y` → `Shift+G` / `RAlt+Y`; anything with no pressable key → `None`.
 fn keyboard_shortcut(input: &str) -> Option<String> {
     let body = input.strip_prefix("kb1_").unwrap_or(input);
     let tokens: Vec<&str> = body
@@ -203,7 +203,9 @@ fn modifier(name: &str) -> Option<&'static str> {
     Some(match name.to_ascii_lowercase().as_str() {
         "shift" | "lshift" | "rshift" => "Shift",
         "ctrl" | "lctrl" | "rctrl" => "Ctrl",
-        "alt" | "lalt" | "ralt" => "Alt",
+        "alt" => "Alt",
+        "lalt" => "LAlt",
+        "ralt" => "RAlt",
         _ => return None,
     })
 }
@@ -408,7 +410,7 @@ mod tests {
         let entries = read(xml.to_str().unwrap());
         // Only the translated action shows: e2 has no entry in global.ini.
         assert_eq!(entries.len(), 1);
-        assert_eq!(entries[0]["shortcut"], "Alt+Y");
+        assert_eq!(entries[0]["shortcut"], "RAlt+Y");
         std::fs::remove_file(xml).unwrap();
         std::fs::remove_file(dir.join("global.ini")).unwrap();
     }

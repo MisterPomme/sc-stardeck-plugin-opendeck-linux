@@ -186,6 +186,8 @@ pub struct Plugin {
     game_root: Option<PathBuf>,
     // OpenDeck on Linux names the profile switch event `switchProfile` and takes no page.
     open_deck: bool,
+    /// Whether this run has re-derived every Keymap button's shortcut.
+    keymap_bound: bool,
     schemas: Schemas,
 }
 
@@ -282,6 +284,7 @@ impl Plugin {
             launch_window: LAUNCH_WINDOW,
             game_root: None,
             open_deck,
+            keymap_bound: false,
             schemas: Schemas::load_all(&crate::render::art::plugin_dir().unwrap_or_default()),
         }
     }
@@ -994,6 +997,8 @@ impl Plugin {
                 ", which this build ships no profiles for"
             }
         ));
+        // Pull the global settings once so the Keymap rebind runs at connect.
+        self.request_global_settings();
     }
 
     fn on_device_disconnect(&mut self, device: &str) {
@@ -1065,6 +1070,21 @@ impl Plugin {
         let kind = key.kind.clone();
         let first_key = self.keys.is_empty();
         self.keys.insert(context.to_owned(), key);
+        if action_uuid == crate::keys::KEYMAP && !self.settings.keymap_file.is_empty() {
+            // A key that appears after the global settings already hold a file takes
+            // its shortcut from that file at once.
+            let action = self
+                .keys
+                .get(context)
+                .and_then(|key| key.settings.get("action_name"))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or_default()
+                .to_owned();
+            let shortcut = keymap_shortcut_for(&self.settings.keymap_file, &action);
+            if let Some(key) = self.keys.get_mut(context) {
+                key.settings["keymap_shortcut"] = serde_json::json!(shortcut);
+            }
+        }
         self.outbox.register(context);
         self.deck.logger().info(format!(
             "{} key appeared ({} live)",
@@ -1317,7 +1337,10 @@ impl Plugin {
 
         // A new keymap file rebinds every Keymap key: each key's shortcut follows its
         // action in the new file, and a key whose action has none shows the error veil.
-        if settings.keymap_file != keymap_before {
+        // The first settings of a run rebind too, so shortcuts stored under an older
+        // normalisation (Alt for RAlt) take the current file's form at once.
+        if settings.keymap_file != keymap_before || !self.keymap_bound {
+            self.keymap_bound = true;
             for (context, key) in self.keys.iter_mut() {
                 if key.uuid != crate::keys::KEYMAP {
                     continue;
@@ -1339,6 +1362,7 @@ impl Plugin {
                             .unwrap_or_default(),
                     )
                 };
+                self.deck.logger().info(format!("keymap rebind {}: {shortcut}", key.settings.get("action_name").and_then(serde_json::Value::as_str).unwrap_or("?")));
                 key.settings["keymap_shortcut"] = serde_json::json!(shortcut);
                 // Already placed buttons re-take their default face label from the new file.
                 let default =
@@ -1719,7 +1743,11 @@ impl Plugin {
             PressAction::Keys(shortcut) => {
                 let deck = self.deck.clone(); // clone: the blocking task outlives this borrow
                 let context = context.to_owned();
-                tokio::task::spawn_blocking(move || match crate::press::send(&shortcut) {
+                tokio::task::spawn_blocking(move || {
+                    let result = crate::press::send(&shortcut);
+                    deck.logger()
+                        .info(format!("keymap press `{shortcut:?}`: {result:?}"));
+                    match result {
                     Ok(()) if app_check => deck.show_ok(&context),
                     Ok(()) => {}
                     Err(error) => {
@@ -1728,6 +1756,7 @@ impl Plugin {
                         ));
                         deck.show_alert(&context);
                     }
+                }
                 });
             }
             PressAction::Invalid(error) => {
@@ -2176,5 +2205,15 @@ mod tests {
             rx.try_recv().expect("setTitle"),
             Outbound::clear_title("ctx")
         );
+    }
+}
+
+#[cfg(test)]
+mod rebind_test {
+    #[test]
+    fn shortcut_for_portlocks() {
+        let file = "/home/olivier/Games/star-citizen/drive_c/Program Files/Roberts Space Industries/StarCitizen/LIVE/user/client/0/controls/mappings/layout_14_exported.xml";
+        let s = super::keymap_shortcut_for(file, "v_toggle_all_portlocks");
+        std::fs::write("/tmp/opencode/rebind.txt", s.as_str()).ok();
     }
 }
