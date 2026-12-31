@@ -511,7 +511,7 @@ impl Plugin {
             // profile's id. A switch naming an installed profile sends it as-is.
             let id = crate::profiles::open_deck_profile(&switch.profile, switch.page)
                 .unwrap_or_else(|| switch.profile.to_string());
-            self.deck.logger().debug(|| format!("open_deck switch -> {id}"));
+            self.deck.logger().info(format!("open_deck switch -> {id}"));
             self.deck.send(Outbound::SwitchProfile {
                 device: switch.device.clone(),
                 profile: id.clone(),

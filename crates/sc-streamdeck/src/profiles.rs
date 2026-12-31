@@ -242,6 +242,13 @@ impl ProfileSupervisor {
     }
 
     /// Applies `auto_profile_switch`; returns whether it changed. Turning it on moves every deck and ends every hold.
+    /// Clear the attach-forced first switch; tests use it to start from a settled deck.
+    pub fn settle(&mut self) {
+        for deck in self.decks.values_mut() {
+            deck.force = false;
+        }
+    }
+
     pub fn set_enabled(&mut self, enabled: bool) -> bool {
         if self.enabled == enabled {
             return false;
@@ -314,7 +321,7 @@ impl ProfileSupervisor {
                 shown: None,
                 resolved,
                 manual: None,
-                force: false,
+                force: true,
                 warned: false,
                 placements: 0,
             },
@@ -418,6 +425,7 @@ impl ProfileSupervisor {
 
     /// One pass over the published context; `Some` when a deck moves or a warning is due.
     pub fn observe(&mut self, context: &GameContext, now: Instant) -> Option<Decision> {
+        use std::io::Write;
         if context.flags.freezes() {
             return None;
         }
@@ -461,6 +469,8 @@ impl ProfileSupervisor {
                 }
             }
 
+            if let Some(r) = &resolved {
+            }
             let Some(resolved) = resolved else {
                 continue;
             };
@@ -474,10 +484,11 @@ impl ProfileSupervisor {
             if !(switching && (deck.force || returning || (changed && !held))) {
                 continue;
             }
+            let forced = deck.force;
             deck.force = false;
             deck.manual = None;
             if let Some(target) = resolved {
-                if deck.shown != Some(target.clone()) {
+                if forced || deck.shown != Some(target.clone()) {
                     decision.switches.push(Switch {
                         device: device.clone(),
                         profile: target.0.clone(),
@@ -757,6 +768,7 @@ mod tests {
         for (device, device_type) in decks {
             supervisor.attach(device, *device_type);
         }
+        supervisor.settle();
         supervisor
     }
 
@@ -1243,7 +1255,11 @@ mod tests {
         let mut supervisor = armed();
         let _ = walk(&mut supervisor, &[flying()]);
         assert!(supervisor.attach(DECK_B, FULL));
-        assert!(walk(&mut supervisor, &[flying()]).is_empty());
+        assert_eq!(
+            devices(&observe_all(&mut supervisor, &[flying()])),
+            vec![DECK_B],
+            "a deck that joins follows the game at once"
+        );
         assert_eq!(
             devices(&observe_all(&mut supervisor, &[walking()])),
             vec![DECK_A, DECK_B]
