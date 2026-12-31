@@ -505,11 +505,12 @@ impl Plugin {
                 switch.device, switch.profile, switch.page
             )
         });
-        let profile = crate::profiles::manifest_name(switch.profile);
+        let profile = crate::profiles::manifest_name(&switch.profile);
         if self.open_deck {
-            // OpenDeck ignores pages, so each page is its own profile; send that profile's id.
-            let id = crate::profiles::open_deck_profile(switch.profile, switch.page)
-                .unwrap_or(profile);
+            // OpenDeck ignores pages, so each page is its own profile; send that
+            // profile's id. A switch naming an installed profile sends it as-is.
+            let id = crate::profiles::open_deck_profile(&switch.profile, switch.page)
+                .unwrap_or_else(|| switch.profile.to_string());
             self.deck.logger().debug(|| format!("open_deck switch -> {id}"));
             self.deck.send(Outbound::SwitchProfile {
                 device: switch.device.clone(),

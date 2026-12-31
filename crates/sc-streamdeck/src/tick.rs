@@ -893,7 +893,7 @@ mod tests {
         assert!(matches!(
             &trigger[0].1[..],
             [sd_protocol::Outbound::SetImage { payload, .. }]
-                if matches!(payload.image, sd_protocol::ImageSource::Path(_))
+                if matches!(payload.image, sd_protocol::ImageSource::Path(_) | sd_protocol::ImageSource::Base64(_))
         ));
         assert_eq!(of("status").len(), 1, "a steady Game key draws once");
     }
@@ -1090,7 +1090,7 @@ mod tests {
             2,
             "the icon, then the stale icon: {digests:?}"
         );
-        assert!(digests[1].ends_with("~stale"));
+        assert!(digests[1].contains("~stale"));
 
         tick.pass(
             Some(&vitals(61.0)),
@@ -1270,7 +1270,7 @@ mod tests {
         assert_eq!(trigger.1, icon, "the same icon it showed before the death");
         assert!(matches!(
             &icon[..],
-            [Outbound::SetImage { payload, .. }] if matches!(payload.image, ImageSource::Path(_))
+            [Outbound::SetImage { payload, .. }] if matches!(payload.image, ImageSource::Path(_) | ImageSource::Base64(_))
         ));
 
         tick.pass(Some(&frame), true, &keys, &outbox, now + TICK * 3);

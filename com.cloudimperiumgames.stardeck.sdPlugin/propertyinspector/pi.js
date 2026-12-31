@@ -276,6 +276,13 @@ function onPluginMessage(payload) {
   if (Array.isArray(payload.open_deck_profiles)) {
     openDeckProfiles = payload.open_deck_profiles;
     fillNavProfileSelect();
+    // The per-seat selects were filled before the list arrived; refill them so
+    // every installed profile stays pickable there too.
+    for (const select of document.querySelectorAll('select[data-pages]')) {
+      const value = select.value;
+      fillPageSelect(select, value);
+      if ([...select.options].some((item) => item.value === value)) select.value = value;
+    }
   }
   liveActions =
     payload.source === 'live' && Array.isArray(payload.actions) ? payload.actions : null;
@@ -1667,6 +1674,19 @@ function fillPageSelect(select, value) {
   for (const name of PAGE_NAMES) {
     select.appendChild(option(name, PROFILE_FOR_PAGE[name] || name));
   }
+  // Every profile installed in the OpenDeck directory stays pickable per seat.
+  for (const id of openDeckProfiles || []) {
+    const seen = [...select.options].some(
+      (item) => item.value === id || item.textContent === id,
+    );
+    if (!seen) select.appendChild(option(id, id));
+  }
+  // Keep the list alphabetical so the same profile never shows twice in a row.
+  const rows = [...select.options].sort((a, b) =>
+    a.textContent.localeCompare(b.textContent),
+  );
+  select.textContent = '';
+  for (const row of rows) select.appendChild(row);
   if (select.dataset.pages) {
     select.appendChild(option('same', select.dataset.pages));
   }

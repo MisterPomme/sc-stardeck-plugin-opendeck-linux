@@ -111,12 +111,13 @@ fn index_of(profile: &DeckProfile, page: &str) -> Option<u8> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Switch {
     pub device: String,
-    pub profile: &'static str,
+    /// A StarDeck profile name, or an installed OpenDeck profile id sent as-is.
+    pub profile: std::borrow::Cow<'static, str>,
     /// Zero-based page in the deck's profile.
     pub page: u8,
 }
 
-type Target = (&'static str, u8);
+type Target = (std::borrow::Cow<'static, str>, u8);
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Decision {
@@ -211,10 +212,18 @@ fn resolve_on<'a>(
         };
         match index_of(profile, page) {
             Some(index) => {
-                target = Some((profile.name, index));
+                target = Some((std::borrow::Cow::Borrowed(profile.name), index));
                 break;
             }
-            None => *slot = Some(page),
+            None => {
+                // A value naming an installed OpenDeck profile switches to that
+                // profile directly instead of a page of the deck's own.
+                if open_deck_profile_ids().iter().any(|id| id == page) {
+                    target = Some((std::borrow::Cow::Owned(page.to_owned()), 0));
+                    break;
+                }
+                *slot = Some(page);
+            }
         }
     }
     if target.is_some() {
@@ -365,7 +374,7 @@ impl ProfileSupervisor {
                 continue;
             };
             let target = entry_page(&self.rules, profile, deck);
-            mark_switched(deck, target);
+            mark_switched(deck, (target.0.clone(), target.1));
             switches.push(Switch {
                 device: device.clone(),
                 profile: target.0,
@@ -396,7 +405,7 @@ impl ProfileSupervisor {
                 continue;
             }
             let target = on_foot_page(&self.rules, profile);
-            mark_switched(deck, target);
+            mark_switched(deck, (target.0.clone(), target.1));
             deck.resolved = None;
             plan.switches.push(Switch {
                 device: device.clone(),
@@ -455,8 +464,8 @@ impl ProfileSupervisor {
             let Some(resolved) = resolved else {
                 continue;
             };
-            let changed = deck.resolved != Some(resolved);
-            deck.resolved = Some(resolved);
+            let changed = deck.resolved.as_ref() != Some(&resolved);
+            deck.resolved = Some(resolved.clone());
             let returning = self.manual == ManualMode::Return
                 && deck.manual.is_some_and(|since| {
                     now.saturating_duration_since(since) >= self.manual_return
@@ -468,13 +477,13 @@ impl ProfileSupervisor {
             deck.force = false;
             deck.manual = None;
             if let Some(target) = resolved {
-                if deck.shown != Some(target) {
-                    deck.shown = Some(target);
+                if deck.shown != Some(target.clone()) {
                     decision.switches.push(Switch {
                         device: device.clone(),
-                        profile: target.0,
+                        profile: target.0.clone(),
                         page: target.1,
                     });
+                    deck.shown = Some(target);
                 }
             }
         }
@@ -484,8 +493,8 @@ impl ProfileSupervisor {
 }
 
 fn entry_page(rules: &SwitchRules, profile: &DeckProfile, deck: &Deck) -> Target {
-    match deck.resolved {
-        Some(Some((name, page))) if name == profile.name => (name, page),
+    match &deck.resolved {
+        Some(Some((name, page))) if name == profile.name => (name.clone(), *page),
         _ => on_foot_page(rules, profile),
     }
 }
@@ -496,7 +505,7 @@ fn on_foot_page(rules: &SwitchRules, profile: &DeckProfile) -> Target {
         .name()
         .and_then(|name| index_of(profile, name))
         .unwrap_or(0);
-    (profile.name, page)
+    (std::borrow::Cow::Borrowed(profile.name), page)
 }
 
 fn mark_switched(deck: &mut Deck, target: Target) {
@@ -547,8 +556,8 @@ impl ProfileSupervisor {
             .iter()
             .filter_map(|(device, deck)| {
                 let profile = profile_of(self.profiles, deck.device_type)?;
-                let current = match deck.shown {
-                    Some((name, page)) if name == profile.name => page,
+                let current = match &deck.shown {
+                    Some((name, page)) if name == profile.name => *page,
                     _ => 0,
                 };
                 Some((
@@ -611,12 +620,13 @@ impl ProfileSupervisor {
         };
         let deck = self.decks.get_mut(device)?;
         // TODO(verify): switchToProfile to the current page leaves an open folder.
-        let shown = (view.profile, page);
+        let shown = (std::borrow::Cow::Borrowed(view.profile), page);
+        let note = (shown.0.clone(), shown.1);
         deck.shown = Some(shown);
-        note_manual(deck, shown, now);
+        note_manual(deck, note, now);
         Some(Switch {
             device: device.to_owned(),
-            profile: view.profile,
+            profile: std::borrow::Cow::Borrowed(view.profile),
             page,
         })
     }
@@ -626,9 +636,9 @@ fn note_shown(deck: &mut Deck, profile: &DeckProfile, page: u8, now: Instant) ->
     if usize::from(page) >= profile.pages.len() {
         return false;
     }
-    let shown = (profile.name, page);
-    let previous = deck.shown.replace(shown);
-    if previous == Some(shown) {
+    let shown = (std::borrow::Cow::Borrowed(profile.name), page);
+    let previous = deck.shown.replace((shown.0.clone(), shown.1));
+    if previous.as_ref() == Some(&shown) {
         return false;
     }
     if previous.is_some() {
@@ -683,6 +693,7 @@ impl InstallQueue {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::borrow::Cow;
     use crate::context::{Flags, OperatorMode, Regime, Role, Seat};
     use crate::switching::{ManualMode, PageChoice};
 
@@ -730,12 +741,12 @@ mod tests {
         },
     ];
 
-    const FLIGHT: Target = ("StarDeck Full", 0);
-    const SHIP: Target = ("StarDeck Full", 1);
-    const ON_FOOT: Target = ("StarDeck Full", 4);
-    const MINING: Target = ("StarDeck Full", 6);
-    const SALVAGE: Target = ("StarDeck Full", 7);
-    const SCANNING: Target = ("StarDeck Full", 8);
+    const FLIGHT: (&str, u8) = ("StarDeck Full", 0);
+    const SHIP: (&str, u8) = ("StarDeck Full", 1);
+    const ON_FOOT: (&str, u8) = ("StarDeck Full", 4);
+    const MINING: (&str, u8) = ("StarDeck Full", 6);
+    const SALVAGE: (&str, u8) = ("StarDeck Full", 7);
+    const SCANNING: (&str, u8) = ("StarDeck Full", 8);
 
     fn supervisor_with(decks: &[(&str, DeviceType)]) -> ProfileSupervisor {
         let mut supervisor = ProfileSupervisor {
@@ -822,11 +833,11 @@ mod tests {
             .collect()
     }
 
-    fn targets(decisions: &[Decision]) -> Vec<Target> {
+    fn targets(decisions: &[Decision]) -> Vec<(&str, u8)> {
         decisions
             .iter()
             .flat_map(|decision| &decision.switches)
-            .map(|switch| (switch.profile, switch.page))
+            .map(|switch| (switch.profile.as_ref(), switch.page))
             .collect()
     }
 
@@ -838,8 +849,12 @@ mod tests {
             .collect()
     }
 
-    fn walk(supervisor: &mut ProfileSupervisor, contexts: &[GameContext]) -> Vec<Target> {
-        targets(&observe_all(supervisor, contexts))
+    fn walk<'a>(supervisor: &mut ProfileSupervisor, contexts: &'a [GameContext]) -> Vec<(&'static str, u8)> {
+        let decisions = observe_all(supervisor, contexts);
+        targets(&decisions)
+            .into_iter()
+            .map(|(name, page)| (Box::leak(name.to_owned().into_boxed_str()) as &str, page))
+            .collect()
     }
 
     fn turn(supervisor: &mut ProfileSupervisor, device: &str, to: NavTarget) -> Option<Switch> {
@@ -862,7 +877,7 @@ mod tests {
     fn switch_for(device: &str) -> Switch {
         Switch {
             device: device.to_owned(),
-            profile: "StarDeck Galleon",
+            profile: Cow::Borrowed("StarDeck Galleon"),
             page: 0,
         }
     }
@@ -1046,7 +1061,7 @@ mod tests {
             targets(&decisions),
             vec![
                 ("StarDeck Mid", 2),
-                ON_FOOT,
+                ("StarDeck Full", 4),
                 ("StarDeck Mid", 1),
                 ("StarDeck Full", 2)
             ]
@@ -1240,7 +1255,7 @@ mod tests {
         let mut supervisor = supervisor_with(&[(DECK_A, FULL), (DECK_B, SMALL)]);
         assert_eq!(
             walk(&mut supervisor, &[walking()]),
-            vec![ON_FOOT, ("StarDeck Small", 1)]
+            vec![("StarDeck Full", 4), ("StarDeck Small", 1)]
         );
     }
 
@@ -1290,7 +1305,7 @@ mod tests {
             supervisor.install_switches(),
             vec![Switch {
                 device: DECK_A.to_owned(),
-                profile: "StarDeck Full",
+                profile: Cow::Borrowed("StarDeck Full"),
                 page: 4,
             }],
             "on foot before any context; the deck with no profile is left"
@@ -1508,9 +1523,12 @@ mod tests {
         context: &GameContext,
         start: Instant,
         seconds: u64,
-    ) -> Vec<Target> {
+    ) -> Vec<(&'static str, u8)> {
         let decision = supervisor.observe(context, start + Duration::from_secs(seconds));
         targets(&decision.into_iter().collect::<Vec<_>>())
+            .into_iter()
+            .map(|(name, page)| (Box::leak(name.to_owned().into_boxed_str()) as &str, page))
+            .collect()
     }
 
     fn opened_ship(mode: ManualMode) -> (ProfileSupervisor, Instant) {
@@ -1620,7 +1638,7 @@ mod tests {
         let switch = supervisor
             .navigate(DECK_A, NavTarget::Page(5), start)
             .expect("a press on the current page's tab still switches");
-        assert_eq!((switch.profile, switch.page), ("StarDeck Full", 5));
+        assert_eq!((switch.profile.as_ref(), switch.page), ("StarDeck Full", 5));
         assert!(
             !supervisor
                 .note_page(DECK_A, &on_full(5), start)
@@ -1776,10 +1794,10 @@ mod tests {
         supervisor
     }
 
-    fn launch_targets(plan: &LaunchPlan) -> Vec<(&str, Target)> {
+    fn launch_targets(plan: &LaunchPlan) -> Vec<(&str, (&str, u8))> {
         plan.switches
             .iter()
-            .map(|switch| (switch.device.as_str(), (switch.profile, switch.page)))
+            .map(|switch| (switch.device.as_str(), (switch.profile.as_ref(), switch.page)))
             .collect()
     }
 

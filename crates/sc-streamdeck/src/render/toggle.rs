@@ -268,14 +268,18 @@ impl Toggle<'_> {
         if s.look == ToggleLook::Switch {
             let pulse = if moving { self.pulse() } else { 1.0 };
             // A bottom label is drawn below the lever here; the plate must stay bare
-            // or the Button panel would draw a second, centred copy.
-            let bottom_label =
-                s.label_show && !self.label.is_empty() && s.label_pos.is_some_and(LabelPos::is_bottom);
+            // or the Button panel would draw a second, centred copy. The Button panel
+            // keeps its label on the cap instead, so it never takes the bottom spot.
+            let bottom_label = s.label_show
+                && !self.label.is_empty()
+                && s.label_pos.is_some_and(LabelPos::is_bottom)
+                && s.panel != Panel::Button;
             self.switch(
                 &mut svg,
                 colour,
                 pulse,
                 if bottom_label || !s.label_show { "" } else { self.label },
+                bottom_label,
             );
             // The switch face returns early, so a bottom label is drawn here too.
             if bottom_label {
@@ -414,7 +418,7 @@ const TEXT_WIDTH: f32 = 144.0 - 2.0 * (super::svg::BEZEL + 10.0 + 6.0);
 const WORD_BOTTOM: f32 = 128.0;
 
 impl Toggle<'_> {
-    fn switch(&self, svg: &mut Svg, colour: Rgb, intensity: f32, plate_label: &str) {
+    fn switch(&self, svg: &mut Svg, colour: Rgb, intensity: f32, plate_label: &str, bottom: bool) {
         let s = &self.style;
         let position = match self.lit {
             Lit::On => Position::On,
@@ -425,7 +429,7 @@ impl Toggle<'_> {
         let plate = Plate {
             header: s.header_show.then_some(self.header),
             label: plate_label,
-            word: if s.state_text { self.word } else { "" },
+            word: if s.state_text && !bottom { self.word } else { "" },
             positions: self.positions,
             position,
             lit: colour,
@@ -767,10 +771,10 @@ mod tests {
 
     const PANELS: [(&str, f32); 5] = [
         ("button", 36.0),
-        ("slide", 38.0),
-        ("rocker", 34.0),
-        ("indicator", 30.0),
-        ("lever", 34.0),
+        ("slide", 32.0),
+        ("rocker", 32.0),
+        ("indicator", 32.0),
+        ("lever", 32.0),
     ];
 
     fn switch_document(panel: &str, pos: Option<LabelPos>, size: TextSize, header: bool) -> String {
