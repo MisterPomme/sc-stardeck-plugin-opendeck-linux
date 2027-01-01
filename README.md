@@ -110,15 +110,16 @@ OpenDeck only honours `switchProfile` from a few plugins; see the patch below.
 
 ## The release
 
-`StarDeck-opendeck-1.0.1.zip` contains, unzipped:
+The release zip (e.g. `StarDeck-opendeck-1.1.3.zip`) contains, unzipped:
 
 - `com.cloudimperiumgames.stardeck.sdPlugin/` — the plugin to install in OpenDeck, native binary
   included (the final state, no build needed);
 - `opendeck-profiles/` — the profiles to import;
-- `patches/opendeck.patch` — the OpenDeck patch;
+- `patches/opendeck/` — one patch per OpenDeck change (see below);
 - `scripts/install-opendeck-plugin-and-profile.sh` — installs plugin and profiles;
 - `scripts/install-opendeck-patched.sh` — fetches the OpenDeck sources into a tmp directory,
-  applies the patch, builds and installs the patched OpenDeck.
+  asks which patches to apply (menu, or names as arguments), builds and installs the
+  patched OpenDeck.
 
 ## Install
 
@@ -131,7 +132,7 @@ scripts/install-opendeck-plugin-and-profile.sh [--device sd-XXXX] [--deck mk2] [
 Or by hand, see `docs/INSTALL-opendeck.md`. In short: copy the bundle and the native binary into
 `~/.config/opendeck/plugins/com.cloudimperiumgames.stardeck.sdPlugin/`, copy the converted profiles
 into `~/.config/opendeck/profiles/<device>/`, pick a default profile, and (for automatic switching)
-apply `patches/opendeck.patch` to an OpenDeck build.
+apply the chosen patches from `patches/opendeck/` to an OpenDeck build.
 
 Generate the profiles with:
 
@@ -139,27 +140,35 @@ Generate the profiles with:
 cargo xtask open-deck                    # writes opendeck-profiles/<deck>/<id>.json
 ```
 
-## The OpenDeck patch
+## The OpenDeck patches
 
-`patches/opendeck.patch` (7 files, applies clean on a `v2.14.3` tree) changes four things:
+`patches/opendeck/` holds one patch per change, each applying clean on a `v2.14.3`
+tree. `install-opendeck-patched.sh` asks which to apply (or takes the names as
+arguments); with no terminal it applies all. Only `01` is required by the
+plugin; the rest are optional comfort.
 
-- **switchProfile for OpenDeck**: OpenDeck accepts `switchProfile` only from two bundled
-  plugins; the patch adds this plugin's uuid to that allow-list, so the Profile Switch
+- `01-switch-profile` — **required by the plugin**. OpenDeck accepts `switchProfile` only from two bundled
+  plugins; this adds the plugin's uuid to that allow-list, so the Profile Switch
   buttons and the automatic seat switching drive the deck's pages.
-- **A roomier configuration side**: the property-inspector panel grows and shrinks with the
-  window instead of being clipped, while the Stream Deck view keeps its initial size; the
-  root height is pinned in pixels on resize so nothing jumps.
-- **Build fixes**: `build.rs` no longer panics when `deno` is absent and
-  `tauri.conf.json` builds the frontend with `npm run build`.
-- **Single autostart entry**: the autolaunch handling writes one `OpenDeck.desktop`
+- `02-window-resize` — the property-inspector panel grows and shrinks with the
+  window instead of being clipped, while the Stream Deck view keeps its initial
+  size; the root height is pinned in pixels on resize so nothing jumps.
+- `03-key-text-fit` — long key labels shrink the font, then wrap, to fit the tile.
+- `04-autostart-entry` — the autolaunch handling writes one `OpenDeck.desktop`
   (`Exec=… --hide`) instead of duplicating entries.
+- `05-section-state` — the action list remembers which sections were left open.
+- `06-build-commands` — `build.rs` no longer panics when `deno` is absent and
+  `tauri.conf.json` builds the frontend with `npm run build`.
+- `07-exit-flush` — closing the window or tray-quit no longer aborts or drags:
+  the close paths flush profiles and `process::exit` instead of waiting on the
+  ~10s webview teardown (and the aptabase flush that aborted on it).
 
 Build it from a clean tree (source: `nekename/OpenDeck` at `v2.14.3`):
 
 ```bash
 git clone --depth 1 --branch v2.14.3 https://github.com/nekename/OpenDeck OpenDeck-2.14.3
 cd OpenDeck-2.14.3
-git apply /path/to/sc-stardeck-plugin/patches/opendeck.patch
+git apply /path/to/sc-stardeck-plugin/patches/opendeck/01-switch-profile.patch   # …one per change
 npm install && npm run build
 cd src-tauri && cargo build --release --features custom-protocol
 sudo cp target/release/opendeck /usr/bin/opendeck && sudo chmod 755 /usr/bin/opendeck

@@ -1,0 +1,62 @@
+diff --git a/src/components/DeviceView.svelte b/src/components/DeviceView.svelte
+index 7d39a68..c32be60 100644
+--- a/src/components/DeviceView.svelte
++++ b/src/components/DeviceView.svelte
+@@ -162,7 +162,7 @@
+ {#key device}
+ 	<span id="grid-description" class="sr-only">{$t("device_view.grid_description")}</span>
+ 	<div
+-		class="flex flex-col justify-center grow px-16 py-6 overflow-auto"
++		class="flex flex-col justify-center px-16 py-6 overflow-auto"
+ 		class:items-center={device.columns <= 9}
+ 		class:hidden={$inspectedParentAction || selectedDevice != device.id}
+ 		class:device-fade-x={overflowsX && !overflowsY}
+diff --git a/src/components/PropertyInspectorView.svelte b/src/components/PropertyInspectorView.svelte
+index 4117b55..ca97c00 100644
+--- a/src/components/PropertyInspectorView.svelte
++++ b/src/components/PropertyInspectorView.svelte
+@@ -162,6 +162,7 @@
+ 	});
+ 
+ 	const nonNull = <T,>(o: T | null): o is T => o != null;
++
+ 	$: instances = profile.keys
+ 		.filter(nonNull)
+ 		.reduce((prev, current) => prev.concat(current.children ? [current, ...current.children] : current), [] as ActionInstance[])
+@@ -188,7 +189,10 @@
+ 	}}
+ />
+ 
+-<div class="grow min-h-64 max-h-96 overflow-auto bg-neutral-800 border-t border-neutral-700" bind:this={iframeContainer}>
++<div
++	class="grow min-h-64 overflow-auto bg-neutral-800 border-t border-neutral-700"
++	bind:this={iframeContainer}
++>
+ 	<button
+ 		bind:this={iframeClosePopup}
+ 		on:click={() => closePopup(iframePopupsOpen[iframePopupsOpen.length - 1])}
+diff --git a/src/routes/+page.svelte b/src/routes/+page.svelte
+index ce27688..3894d9b 100644
+--- a/src/routes/+page.svelte
++++ b/src/routes/+page.svelte
+@@ -21,11 +21,18 @@
+ 	let selectedProfiles: { [id: string]: Profile } = {};
+ 
+ 	initPortBase();
++
++	let rootEl: HTMLDivElement;
++	// The webview keeps stale vh units after a window resize on some Wayland stacks:
++	// pin the root height in pixels so the whole layout follows the window.
++	function syncHeight() {
++		if (rootEl) rootEl.style.height = `${window.innerHeight}px`;
++	}
+ </script>
+ 
+-<svelte:window on:dragover={(event) => event.preventDefault()} on:drop={(event) => event.preventDefault()} />
++<svelte:window on:dragover={(event) => event.preventDefault()} on:drop={(event) => event.preventDefault()} on:resize={syncHeight} />
+ 
+-<div class="flex flex-row h-screen">
++<div class="flex flex-row h-screen" bind:this={rootEl}>
+ 	<div class="flex flex-col grow min-w-0">
+ 		<nav class="flex flex-row justify-between items-center p-3" class:hidden={$inspectedParentAction}>
+ 			<div class="flex flex-col items-start space-y-1">

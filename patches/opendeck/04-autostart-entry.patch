@@ -1,0 +1,36 @@
+diff --git a/src-tauri/src/events/frontend/settings.rs b/src-tauri/src/events/frontend/settings.rs
+index 72fc06c..9a946d0 100644
+--- a/src-tauri/src/events/frontend/settings.rs
++++ b/src-tauri/src/events/frontend/settings.rs
+@@ -22,9 +22,28 @@ pub async fn get_settings() -> crate::store::Settings {
+ #[command]
+ pub async fn set_settings(_app: AppHandle, settings: crate::store::Settings) -> Result<(), Error> {
+ 	#[cfg(not(debug_assertions))]
+-	let _ = match settings.autolaunch {
+-		true => _app.autolaunch().enable(),
+-		false => _app.autolaunch().disable(),
++	let _autolaunch: Result<(), Error> = match settings.autolaunch {
++		// Write our own entry instead of the autostart plugin's, so there is exactly one
++		// entry and it points at the installed binary.
++		true => {
++			if let Ok(home) = std::env::var("HOME") {
++				let dir = Path::new(&home).join(".config/autostart");
++				let _ = std::fs::create_dir_all(&dir);
++				let _ = std::fs::write(
++					dir.join(format!("{PRODUCT_NAME}.desktop")),
++					"[Desktop Entry]\nType=Application\nName=OpenDeck\nExec=/usr/bin/opendeck --hide\n",
++				);
++			}
++			Ok(())
++		}
++		false => {
++			if let Ok(home) = std::env::var("HOME") {
++				let _ = std::fs::remove_file(
++					Path::new(&home).join(".config/autostart").join(format!("{PRODUCT_NAME}.desktop")),
++				);
++			}
++			Ok(())
++		}
+ 	};
+ 
+ 	crate::events::outbound::devices::set_brightness(settings.brightness).await?;

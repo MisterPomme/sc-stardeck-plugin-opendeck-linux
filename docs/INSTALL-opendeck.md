@@ -59,20 +59,25 @@ The profiles carry no absolute paths: every image is a relative `plugins/<bundle
 same files work on any PC and any deck. The page/folder tabs use `imgs/key/status.png` as their
 image.
 
-## 4. The OpenDeck patch
+## 4. The OpenDeck patches
 
 OpenDeck's inbound router only honours `switchProfile` (and `deviceBrightness`) from two bundled
 plugins; for any other plugin it drops the event. That is why, unpatched, automatic seat switching
-never changes the profile. The patch (`patches/opendeck.patch`) does two things: it adds this
-plugin's uuid to that allow-list, and it stops `build.rs` from panicking when `deno` is absent so a
-source tree builds without the bundled-plugin step. Apply it to an OpenDeck source tree and rebuild:
+never changes the profile. The patches in `patches/opendeck/` cover this and the other OpenDeck
+changes; the full list with a one-line description per patch is in the README ("The OpenDeck
+patches"). Only `01-switch-profile` is required by the plugin; `02`–`07` are optional comfort
+(window resize, key text fit, single autostart entry, section state, build commands, instant
+close). `scripts/install-opendeck-patched.sh` lists them with a menu and applies the ones you
+pick (or all when run without a terminal). Apply the ones you want to an OpenDeck source tree and
+rebuild:
 
 Full step, from a clean tree (the source used here is `nekename/OpenDeck` at tag `v2.14.3`):
 
 ```bash
 git clone --depth 1 --branch v2.14.3 https://github.com/nekename/OpenDeck OpenDeck-2.14.3
 cd OpenDeck-2.14.3
-git apply /path/to/sc-stardeck-plugin/patches/opendeck.patch   # allow-list + build.rs fix
+git apply /path/to/sc-stardeck-plugin/patches/opendeck/01-switch-profile.patch   # allow-list
+git apply /path/to/sc-stardeck-plugin/patches/opendeck/06-build-commands.patch   # build.rs fix
 npm install && npm run build        # the frontend the webview loads
 cd src-tauri && cargo build --release --features custom-protocol
 sudo cp target/release/opendeck /usr/bin/opendeck && sudo chmod 755 /usr/bin/opendeck

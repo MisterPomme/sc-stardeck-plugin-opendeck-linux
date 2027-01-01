@@ -429,7 +429,9 @@ function ensureActionSearch(select) {
   const input = document.createElement('input');
   input.type = 'search';
   input.id = select.id + '-search';
-  input.placeholder = 'Filter actions by name, shortcut or section';
+  // Trigger-style pickers carry no keybinding, so their box says name only;
+  // the Keymap box (pi.html) keeps the keybinding wording.
+  input.placeholder = 'Filter actions by name';
   input.addEventListener('input', () => fillActionPicker(select, select._actions, input.value));
   control.appendChild(input);
   wrap.appendChild(label);
@@ -625,7 +627,10 @@ function fillActionPicker(select, actions, query) {
     group.label = category;
     const byName = [...members].sort((a, b) => a.name.localeCompare(b.name));
     for (const action of byName) {
-      if (needle && !(action.name + ' ' + action.category).toLowerCase().includes(needle)) {
+      if (
+        needle &&
+        !(action.name + ' ' + action.category + ' ' + (action.sc || '')).toLowerCase().includes(needle)
+      ) {
         continue;
       }
       group.appendChild(option(action.name, action.name));

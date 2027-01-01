@@ -1,0 +1,67 @@
+diff --git a/src/lib/rendererHelper.ts b/src/lib/rendererHelper.ts
+index c8cc024..b5649d2 100644
+--- a/src/lib/rendererHelper.ts
++++ b/src/lib/rendererHelper.ts
+@@ -109,25 +109,56 @@ export async function renderImage(
+ 	// Draw text
+ 	if (state.show) {
+ 		const textSource = state.text_override || state.text;
+-		const size = state.size * 2 * scale;
++		const setFont = (size: number) => {
++			context.font =
++				(state.style.includes("Bold") ? "bold " : "") +
++				(state.style.includes("Italic") ? "italic " : "") +
++				`${size}px "${state.family}", sans-serif`;
++		};
++		// Long labels (translated action names) would overflow the tile: shrink the font
++		// until every line fits, then wrap whatever still does not at the smallest size.
++		const maxWidth = canvas.width - 8;
++		let size = state.size * 2 * scale;
++		setFont(size);
++		const tooWide = (text: string) => context.measureText(text).width > maxWidth;
++		while (size > 8 && textSource.split("\n").some(tooWide)) {
++			size -= 1;
++			setFont(size);
++		}
++		const wrap = (line: string) => {
++			if (!tooWide(line)) return [line];
++			const words = line.split(" ");
++			const out: string[] = [];
++			let current = "";
++			for (const word of words) {
++				const next = current ? current + " " + word : word;
++				if (tooWide(next) && current) {
++					out.push(current);
++					current = word;
++				} else {
++					current = next;
++				}
++			}
++			if (current) out.push(current);
++			return out;
++		};
++		const lines = textSource.split("\n").flatMap(wrap);
+ 		context.textAlign = "center";
+-		context.font =
+-			(state.style.includes("Bold") ? "bold " : "") + (state.style.includes("Italic") ? "italic " : "") + `${size}px "${state.family}", sans-serif`;
+ 		context.fillStyle = state.colour;
+ 		context.strokeStyle = state.stroke_colour;
+ 		context.lineWidth = state.stroke_size * scale;
+ 		context.textBaseline = "top";
+ 		const x = canvas.width / 2;
+-		let y = canvas.height / 2 - size * textSource.split("\n").length * 0.5;
++		let y = canvas.height / 2 - size * lines.length * 0.5;
+ 		switch (state.alignment) {
+ 			case "top":
+ 				y = context.lineWidth;
+ 				break;
+ 			case "bottom":
+-				y = canvas.height - size * textSource.split("\n").length - context.lineWidth;
++				y = canvas.height - size * lines.length - context.lineWidth;
+ 				break;
+ 		}
+-		for (const [index, line] of Object.entries(textSource.split("\n"))) {
++		for (const [index, line] of Object.entries(lines)) {
+ 			context.strokeText(line, x, y + size * parseInt(index));
+ 			context.fillText(line, x, y + size * parseInt(index));
+ 			if (state.underline) {

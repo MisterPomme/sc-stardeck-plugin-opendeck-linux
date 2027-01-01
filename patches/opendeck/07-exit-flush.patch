@@ -1,0 +1,91 @@
+diff --git a/src-tauri/src/main.rs b/src-tauri/src/main.rs
+index 29a955f..8713fb4 100644
+--- a/src-tauri/src/main.rs
++++ b/src-tauri/src/main.rs
+@@ -245,7 +245,8 @@ If you have already donated, thank you so much for your support!"#,
+ 						"hide" => hide_window(app),
+ 						"restart" => shared::restart(app),
+ 						"quit" => {
+-							app.exit(0);
++							eprintln!("tray quit at {:?}", std::time::SystemTime::now());
++							exit_cleanup();
+ 							Ok(())
+ 						}
+ 						_ => Ok(()),
+@@ -375,11 +376,12 @@ If you have already donated, thank you so much for your support!"#,
+ 				return;
+ 			}
+ 			if let WindowEvent::CloseRequested { api, .. } = event {
++				eprintln!("close requested at {:?}", std::time::SystemTime::now());
+ 				if store::get_settings().value.background {
+ 					let _ = hide_window(window.app_handle());
+ 					api.prevent_close();
+ 				} else {
+-					window.app_handle().exit(0);
++					exit_cleanup();
+ 				}
+ 			}
+ 		})
+@@ -389,14 +391,18 @@ If you have already donated, thank you so much for your support!"#,
+ 		Err(error) => panic!("failed to build Tauri application: {}", error),
+ 	};
+ 
++	eprintln!("opendeck started at {:?}", std::time::SystemTime::now());
+ 	app.run(|app, event| {
+ 		if let tauri::RunEvent::Exit = event {
++			eprintln!("exit event at {:?}", std::time::SystemTime::now());
++			let t0 = std::time::Instant::now();
+ 			futures::executor::block_on(async {
+ 				let device_ids = shared::DEVICES.iter().filter(|entry| !entry.id.starts_with("sd-")).map(|entry| entry.id.clone()).collect::<Vec<_>>();
+ 				for id in device_ids {
+ 					let _ = events::outbound::devices::clear_screen(id).await;
+ 				}
+ 			});
++			eprintln!("exit step clear-devices {:?}", t0.elapsed());
+ 
+ 			#[cfg(windows)]
+ 			{
+@@ -409,10 +415,41 @@ If you have already donated, thank you so much for your support!"#,
+ 				Ok(_) => log::info!("Successfully flushed all stale profiles on exit"),
+ 				Err(error) => log::error!("Failed to flush stale profiles on exit: {error}"),
+ 			}
++			eprintln!("exit step flush-profiles {:?}", t0.elapsed());
+ 
+ 			tokio::spawn(elgato::reset_devices());
+-			use tauri_plugin_aptabase::EventTracker;
+-			app.flush_events_blocking();
++			eprintln!("exit step done {:?}", t0.elapsed());
++			// Everything worth saving is flushed above; the webview teardown that
++			// follows takes ~10s on some Wayland stacks, so leave it behind.
++			std::process::exit(0);
++			// The telemetry flush blocks on a runtime that is already tearing down: it
++			// aborted the process on some stacks and made closing take seconds. The
++			// events go out with the next run; dropping the flush costs nothing.
+ 		}
+ 	});
+ }
++
++/// Flush what matters and leave: the webview teardown that follows a normal
++/// exit takes ~10s on some Wayland stacks, so the close paths call this instead.
++fn exit_cleanup() {
++	let t0 = std::time::Instant::now();
++	futures::executor::block_on(async {
++		let device_ids = shared::DEVICES
++			.iter()
++			.filter(|entry| !entry.id.starts_with("sd-"))
++			.map(|entry| entry.id.clone())
++			.collect::<Vec<_>>();
++		for id in device_ids {
++			let _ = events::outbound::devices::clear_screen(id).await;
++		}
++	});
++	eprintln!("exit step clear-devices {:?}", t0.elapsed());
++	match futures::executor::block_on(store::profiles::flush_stale_profiles()) {
++		Ok(_) => log::info!("Successfully flushed all stale profiles on exit"),
++		Err(error) => log::error!("Failed to flush stale profiles on exit: {error}"),
++	}
++	eprintln!("exit step flush-profiles {:?}", t0.elapsed());
++	let _ = tauri::async_runtime::spawn(elgato::reset_devices());
++	eprintln!("exit step done {:?}", t0.elapsed());
++	std::process::exit(0);
++}

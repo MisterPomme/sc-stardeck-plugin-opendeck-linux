@@ -1,0 +1,36 @@
+diff --git a/src/components/ActionList.svelte b/src/components/ActionList.svelte
+index 255a5d8..4531c9f 100644
+--- a/src/components/ActionList.svelte
++++ b/src/components/ActionList.svelte
+@@ -21,6 +21,22 @@
+ 
+ 	let query: string = "";
+ 	let filteredCategories: [string, { icon?: string; actions: Action[] }][] = [];
++
++	// Which section headers the user left open, kept across restarts.
++	const OPEN_KEY = PRODUCT_NAME + "-action-list-open";
++	let openSections: { [name: string]: boolean } = {};
++	try {
++		openSections = JSON.parse(localStorage.getItem(OPEN_KEY) ?? "{}");
++	} catch {
++		openSections = {};
++	}
++	function setSectionOpen(name: string, open: boolean) {
++		openSections[name] = open;
++		localStorage.setItem(OPEN_KEY, JSON.stringify(openSections));
++	}
++	function sectionToggle(name: string) {
++		return (event: Event) => setSectionOpen(name, (event.currentTarget as HTMLDetailsElement).open);
++	}
+ 	$: {
+ 		let lowerCaseQuery = query.toLowerCase().trim();
+ 		filteredCategories = Object.entries(categories)
+@@ -85,7 +101,7 @@
+ 	<span id="action-list-hint" class="sr-only">{$t("action_list.hint")}</span>
+ 	<div class="grow overflow-auto select-none divide-y divide-neutral-800!">
+ 		{#each filteredCategories as [name, { icon, actions }]}
+-			<details open>
++			<details open={openSections[name] !== false} on:toggle={sectionToggle(name)}>
+ 				<summary class="pl-4 py-3 text-lg font-semibold text-neutral-300 hover:bg-neutral-800 transition-colors cursor-pointer">
+ 					{#if icon || (actions[0] && plugins.find((x) => x.id == actions[0].plugin) && categories[name].actions.every((x) => x.plugin == actions[0].plugin))}
+ 						<img

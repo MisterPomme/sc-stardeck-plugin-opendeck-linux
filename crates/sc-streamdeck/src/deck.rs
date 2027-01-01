@@ -1252,6 +1252,13 @@ impl Plugin {
                         "name": action.action_name,
                         "category": action.category,
                         "holdable": action.holdable,
+                        // The keymap's shortcut for this action, so the picker's
+                        // filter can also match on the keybinding.
+                        "sc": if self.settings.keymap_file.is_empty() {
+                            serde_json::Value::Null
+                        } else {
+                            serde_json::json!(keymap_shortcut_for(&self.settings.keymap_file, &action.action_name))
+                        },
                     })
                 })
                 .collect::<Vec<_>>()
