@@ -482,10 +482,10 @@ let keymapLabels = new Map();
 /// The action whose label was last written into the Label field, to avoid clobbering edits.
 let lastPrefill = null;
 
-/// Asks the plugin for the keymap files of the Game Directory; a no-op for other actions.
+/// Asks the plugin for the keymap files of the Game Directory. Sent for every
+/// inspector so the global Keymaps select fills from a configured Game
+/// Directory too, not only from a Keymap button's config.
 function requestKeymapList() {
-  const section = currentSection();
-  if (!section || !section.dataset.action.toLowerCase().endsWith('keymap')) return;
   send({
     event: 'sendToPlugin',
     action: actionUuid,
